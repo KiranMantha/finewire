@@ -28,22 +28,22 @@ export interface Ctx {
 
 export type Setup<P> = (props: P, ctx: Ctx) => TemplateResult;
 
-export interface ComponentInstance {
+export interface ComponentType {
   nodes: Node[];
   dispose(): void;
 }
 
 /**
- * What defineComponent returns. If the component has no required props, it's
+ * What component returns. If the component has no required props, it's
  * callable with no arguments: `Card()` instead of `Card({})`.
  */
 export type Component<P> = {} extends P
-  ? (props?: P) => ComponentInstance
-  : (props: P) => ComponentInstance;
+  ? (props?: P) => ComponentType
+  : (props: P) => ComponentType;
 
-// -- defineComponent --------------------------------------------------------
+// -- component --------------------------------------------------------
 
-export function defineComponent<P = {}>(setup: Setup<P>): Component<P> {
+export function component<P = {}>(setup: Setup<P>): Component<P> {
   const factory = (props?: P) => {
     const p = (props ?? {}) as P;
     const mounts: Array<() => void> = [];
@@ -78,9 +78,9 @@ export function defineComponent<P = {}>(setup: Setup<P>): Component<P> {
 
 // -- control flow -----------------------------------------------------------
 
-type Renderable = ComponentInstance | Node | TemplateResult;
+type Renderable = ComponentType | Node | TemplateResult;
 
-const isInstance = (x: unknown): x is ComponentInstance =>
+const isInstance = (x: unknown): x is ComponentType =>
   !!x && typeof x === 'object' && 'nodes' in (x as object) && 'dispose' in (x as object);
 
 /**
@@ -157,8 +157,8 @@ export function Show(cond: () => unknown, render: () => TemplateResult | null): 
 
 export interface AppHandle { dispose(): void; }
 
-/** Mount a component (from defineComponent) into a container element. */
-export function mount(componentInstance: ComponentInstance, container: Element): AppHandle {
+/** Mount a component (from component) into a container element. */
+export function mount(componentInstance: ComponentType, container: Element): AppHandle {
   container.textContent = '';
   componentInstance.nodes.forEach((n) => container.appendChild(n));
   return {

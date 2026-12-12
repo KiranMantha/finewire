@@ -24,8 +24,8 @@ type State = (typeof State)[keyof typeof State];
 let activeConsumer: ReactiveNode | null = null;
 
 let batchDepth = 0;
-const scheduled = new Set<EffectNode>();
 let flushQueued = false;
+const scheduled = new Set<EffectNode>();
 
 abstract class ReactiveNode {
   /** Producer role: bumped ONLY when the value actually changes. */
@@ -139,6 +139,7 @@ export interface ReadonlySignal<T> {
   (): T;
   peek(): T;
 }
+
 export interface WritableSignal<T> extends ReadonlySignal<T> {
   set(value: T): void;
   update(fn: (current: T) => T): void;
@@ -291,6 +292,7 @@ interface Owner {
   cleanups: Array<() => void>;
   children: Owner[];
 }
+
 let currentOwner: Owner | null = null;
 
 /** Run `fn` inside a fresh owner; returns the result plus a dispose handle. */

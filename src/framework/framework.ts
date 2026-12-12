@@ -26,14 +26,14 @@ export {
   type TemplateResult,
 } from './template.ts';
 export {
-  defineComponent,
+  component,
   mount,
   For,
   Show,
   type Ctx,
   type Setup,
   type Component,
-  type ComponentInstance,
+  type ComponentType,
   type AppHandle,
 } from './component.ts';
 export {

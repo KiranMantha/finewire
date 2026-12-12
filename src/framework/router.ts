@@ -15,7 +15,7 @@ import {
     signal, computed, effect, createRoot,
     type Component, type Setup,
   } from './index.ts';
-  import { defineComponent } from './index.ts';
+  import { component } from './index.ts';
   
   // -- route context passed to every page ------------------------------------
   
@@ -201,12 +201,12 @@ import {
   }
   
   const asComponent = (page: Page): Component<RouteContext> =>
-    // A component made by defineComponent is a function; so is a bare setup fn.
-    // We can't tell them apart by type, so we always wrap: defineComponent is
+    // A component made by component is a function; so is a bare setup fn.
+    // We can't tell them apart by type, so we always wrap: component is
     // idempotent enough here because a component IS a valid setup shape only if
-    // called — instead we detect by a brand set on defineComponent output.
+    // called — instead we detect by a brand set on component output.
     (page as any).__isComponent ? (page as Component<RouteContext>)
-      : defineComponent<RouteContext>(page as Setup<RouteContext>);
+      : component<RouteContext>(page as Setup<RouteContext>);
   
   export function createRouter(routes: RouteDef[], opts: RouterOptions = {}): Router {
     const history = opts.history ?? createBrowserHistory();

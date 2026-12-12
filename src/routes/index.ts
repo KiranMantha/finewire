@@ -1,6 +1,6 @@
 import {
   computed,
-  defineComponent,
+  component,
   For,
   html,
   Show,
@@ -17,7 +17,7 @@ var makeTask = (title: string, tag: string) => ({
   done: signal(false),
 });
 
-var TaskRow = defineComponent(({ task, onRemove }: { task: unknown; onRemove: (id: number) => void }) => {
+var TaskRow = component(({ task, onRemove }: { task: unknown; onRemove: (id: number) => void }) => {
   return html`<li class=${() => (task.done() ? 'row done' : 'row')}>
     <input
       type="checkbox"
@@ -30,7 +30,7 @@ var TaskRow = defineComponent(({ task, onRemove }: { task: unknown; onRemove: (i
   </li>`;
 });
 
-var FilterBar = defineComponent(({ filter, counts }: { filter: WritableSignal<string>; counts: ReadonlySignal<{ all: number; done: number; active: number; }> }) => {
+var FilterBar = component(({ filter, counts }: { filter: WritableSignal<string>; counts: ReadonlySignal<{ all: number; done: number; active: number; }> }) => {
   const chip = (id: string, label: string) => html`<button
     class=${() => (filter() === id ? 'chip active' : 'chip')}
     onclick=${() => filter.set(id)}
@@ -43,7 +43,7 @@ var FilterBar = defineComponent(({ filter, counts }: { filter: WritableSignal<st
   </div>`;
 });
 
-var AddForm = defineComponent(({ onAdd }: { onAdd: (title: string, tag: string) => void }) => {
+var AddForm = component(({ onAdd }: { onAdd: (title: string, tag: string) => void }) => {
   const title = signal('');
   const tag = signal('general');
   const valid = computed(() => title().trim().length > 0);
@@ -82,7 +82,7 @@ var AddForm = defineComponent(({ onAdd }: { onAdd: (title: string, tag: string) 
 
 var appSetupRuns = 0;
 
-var App = defineComponent((_props, ctx) => {
+var App = component((_props, ctx) => {
   appSetupRuns++;
   const tasks = signal([
     makeTask('read the signals core', 'work'),

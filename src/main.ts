@@ -3,7 +3,7 @@ import {
   buildRoutes,
   getNotFound,
   mount,
-  defineComponent,
+  component,
   html,
   type PageModule,
 } from './framework';
@@ -18,7 +18,7 @@ const notFound = getNotFound(modules);
 
 const router = createRouter(routes, { notFound });
 
-const Shell = defineComponent<{ outlet: Element }>(
+const Shell = component<{ outlet: Element }>(
   ({ outlet }) => html`
   <nav>
     <a href="/">Home</a>

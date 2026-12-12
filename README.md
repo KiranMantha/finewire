@@ -15,9 +15,9 @@
 Finewire is a small framework for building single-page apps. A component's setup runs **once**; a state change patches only the specific DOM nodes that depend on it. There's no virtual DOM, no diffing, and no component re-execution — which means no `useMemo`, no `useCallback`, no dependency arrays, and nothing to memoize.
 
 ```ts
-import { signal, html, defineComponent, mount } from './framework';
+import { signal, html, component, mount } from './framework';
 
-const Counter = defineComponent(() => {
+const Counter = component(() => {
   const count = signal(0);
   return html`
     <button onclick=${() => count.set(count() + 1)}>+1</button>
@@ -71,7 +71,7 @@ This is the single most important thing to learn. If something isn't updating, i
 ### Components
 
 ```ts
-const Greeting = defineComponent<{ name: string }>(({ name }, { onMount, onUnmount }) => {
+const Greeting = component<{ name: string }>(({ name }, { onMount, onUnmount }) => {
   onMount(() => console.log('mounted'));
   return html`<h1>Hello, ${name}!</h1>`;
 });
