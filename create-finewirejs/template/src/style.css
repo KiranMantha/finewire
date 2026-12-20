@@ -1,0 +1,28 @@
+:root {
+  color-scheme: light dark;
+  font: 16px/1.6 system-ui, sans-serif;
+}
+body {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px;
+}
+nav {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+form {
+  display: grid;
+  gap: 8px;
+  max-width: 320px;
+}
+input,
+button {
+  font: inherit;
+  padding: 6px 10px;
+}
+.error {
+  color: #d4453a;
+  margin: 0;
+}
