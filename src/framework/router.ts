@@ -218,7 +218,7 @@ import {
     history.subscribe(() => location.set(history.current()));
   
     const parsed = computed(() => {
-      const raw = location();
+      const raw = location().split('#')[0];
       const qIdx = raw.indexOf('?');
       const path = qIdx === -1 ? raw : raw.slice(0, qIdx);
       const search = qIdx === -1 ? '' : raw.slice(qIdx + 1);
