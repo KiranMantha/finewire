@@ -1,7 +1,7 @@
 {
   "name": "finewirejs",
   "version": "0.1.0",
-  "description": "Fine-grained signals woven into the DOM — the template runs once, updates patch single nodes.",
+  "description": "Fine-grained signals woven into the DOM \u2014 the template runs once, updates patch single nodes.",
   "type": "module",
   "types": "./dist/index.d.ts",
   "module": "./dist/index.js",
@@ -12,15 +12,16 @@
     }
   },
   "files": [
-    "dist",
-    "src"
+    "dist"
   ],
   "sideEffects": false,
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
-    "preview": "vite preview",
-    "test": "vitest run"
+    "build": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json",
+    "preview": "vite preview --outDir dist-demo",
+    "test": "vitest run",
+    "build:demo": "tsc && vite build --outDir dist-demo",
+    "prepublishOnly": "npm test && npm run build"
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
@@ -39,5 +40,9 @@
     "framework",
     "no-vdom",
     "dom"
-  ]
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KiranMantha/finewire.git"
+  }
 }

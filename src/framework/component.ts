@@ -14,8 +14,8 @@
  * effects created inside it and runs its onCleanup callbacks — depth first.
  */
 
-import { createRoot, onCleanup as coreOnCleanup, runWithOwner, getOwner } from './signals';
-import { instantiate, span, type TemplateResult } from './template';
+import { createRoot, onCleanup as coreOnCleanup, runWithOwner, getOwner } from './signals.ts';
+import { instantiate, span, type TemplateResult } from './template.ts';
 
 // -- types ------------------------------------------------------------------
 
