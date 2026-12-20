@@ -1,0 +1,266 @@
+# Finewire
+
+> A small signals-based UI framework for single-page apps in TypeScript. No virtual DOM, no JSX, no compile step. A component's setup runs once; signal changes patch only the DOM nodes that read them.
+
+This file is for AI assistants writing apps with Finewire. It is not React, Solid, Lit, Vue or Angular: use only the APIs listed here. Everything is imported from `finewire`.
+
+## Start a project
+
+```sh
+npm create finewire@latest my-app
+cd my-app && npm install && npm run dev
+```
+
+The template uses Vite and has this layout:
+
+```
+src/main.ts          creates the router and mounts the layout
+src/routes/          one file per page
+src/components/      shared components
+src/services/        shared state
+```
+
+## Rules that matter most
+
+1. A template hole is live only if it gets a function. `${count}` and `${() => count() * 2}` update. `${count()}` is written once.
+2. Component setup never re-runs. There are no hooks and no dependency arrays.
+3. Read a signal by calling it: `count()`. Write with `count.set(v)` or `count.update(fn)`. Never assign to it.
+4. Replace objects and arrays, don't mutate them: `items.update((l) => [...l, x])`.
+5. Events are `onclick=${fn}`. There is no `@click`, `onClick` or `v-on`.
+6. Render lists with `For`, not `.map`, when rows have state or the list changes.
+7. Close every non-void element (`<div></div>`). Malformed templates throw a `SyntaxError`.
+
+## Signals
+
+```ts
+import { batch, computed, effect, signal, untracked } from 'finewire';
+
+const count = signal(0);
+const double = computed(() => count() * 2); // read-only, lazy
+
+const ref = effect((onCleanup) => {
+  const id = setTimeout(() => console.log(double()), 100);
+  onCleanup(() => clearTimeout(id)); // before the next run and on destroy
+});
+
+batch(() => {
+  count.set(1);
+  count.update((n) => n + 1);
+}); // effects run once
+
+console.log(count.peek(), untracked(() => double())); // read without subscribing
+ref.destroy();
+```
+
+A write of an identical value (`Object.is`) does nothing. `signal(v, { equal })` changes that test. `signal.asReadonly()` hides `set`.
+
+## Templates
+
+```ts
+import { html, signal } from 'finewire';
+
+const name = signal('Ada');
+const busy = signal(false);
+const agreed = signal(false);
+const size = signal('m');
+
+export const view = html`
+  <p class=${() => (busy() ? 'busy' : '')} title="Hello ${name}">${name}</p>
+  <button ?disabled=${busy} onclick=${() => busy.set(true)}>Save</button>
+  <progress .value=${() => (busy() ? 1 : 0)}></progress>
+  <input model=${name} />
+  <input type="checkbox" model=${agreed} />
+  <select model=${size}>
+    <option value="s">Small</option>
+    <option value="m">Medium</option>
+  </select>
+`;
+```
+
+- `name=${fn}`: live attribute or property. `?name=${fn}`: boolean attribute. `.name=${fn}`: DOM property.
+- `model=${signal}`: two-way binding on `input`, `select` and `textarea`. It needs a writable signal. A signal holding a number gets numbers back. Not for file inputs.
+- A hole may return a string, number, template, component instance, DOM node, array, or `null`/`false` for nothing.
+- Interpolated text is inserted as text, never parsed as HTML.
+
+## Components
+
+```ts
+import { component, html, mount, signal, type ReadonlySignal } from 'finewire';
+
+// props that change are passed as signals or functions
+const Label = component<{ text: ReadonlySignal<string> }>(({ text }) => html`<b>${text}</b>`);
+
+const App = component((_props, { onMount, onUnmount }) => {
+  const title = signal('loading');
+
+  onMount(() => {
+    const controller = new AbortController();
+    fetch('/api/title', { signal: controller.signal })
+      .then((r) => r.text())
+      .then(title.set);
+    return () => controller.abort();
+  });
+  onUnmount(() => console.log('gone'));
+
+  return html`<h1>${Label({ text: title })}</h1>`;
+});
+
+const app = mount(App(), document.getElementById('root')!);
+app.dispose();
+```
+
+- Calling a component creates an instance. Embed it once: `${Card()}`.
+- `${() => Child()}` makes a new child every time something read in that hole changes. Use `${Child()}` or `Show`.
+
+## Lists and conditions
+
+```ts
+import { component, For, html, Show, signal } from 'finewire';
+
+type Todo = { id: string; title: string };
+
+export const Todos = component(() => {
+  const todos = signal<Todo[]>([]);
+  const remove = (id: string) => todos.update((l) => l.filter((t) => t.id !== id));
+
+  return html`
+    <ul>
+      ${For(todos, (t) => t.id, (todo, _index, current) => html`<li>
+        ${() => current().title}
+        <button onclick=${() => remove(todo.id)}>x</button>
+      </li>`)}
+    </ul>
+    ${Show(() => todos().length === 0, () => html`<p>Nothing to do.</p>`)}
+  `;
+});
+```
+
+- `For(list, keyOf, render)`: `list` is a signal or function returning an array. The key is the item's identity (a string or number id). Never put the item's content in the key.
+- `render(item, index, current)` runs once per key. `item` and `index` are the values at creation. `current()` is the latest item: read it inside a function in holes, and use `current.peek()` in event handlers.
+- `Show(condition, render)`: builds the content when the condition becomes truthy and disposes it when it becomes falsy.
+- Call `For` and `Show` directly in a template hole.
+
+## Forms
+
+```ts
+import { component, createForm, fieldArray, For, html } from 'finewire';
+
+export const Order = component(() => {
+  const form = createForm({
+    email: {
+      value: '',
+      validators: [(c) => c.value.includes('@') || 'Enter an email'],
+    },
+    gift: false, // a field with no rules is its bare value
+    lines: fieldArray(
+      { item: '', qty: 1 },
+      { value: [{}], validators: [(c) => c.value.length > 0 || 'Add a line'] },
+    ),
+  });
+  const { rows, push, remove } = form.fields.lines;
+  const save = (values: { email: string; gift: boolean }) => console.log(values);
+
+  return html`
+    <form onsubmit=${form.submit(save)} novalidate>
+      <input formControl=${form.fields.email} />
+      <p role="alert">${() => form.error('email')}</p>
+      <label><input type="checkbox" formControl=${form.fields.gift} /> Gift</label>
+      ${For(rows, (row) => row, (row) => html`<div>
+        <input formControl=${row.fields.item} />
+        <input type="number" formControl=${row.fields.qty} />
+        <button type="button" onclick=${() => remove(row)}>Remove</button>
+      </div>`)}
+      <p role="alert">${() => form.error('lines')}</p>
+      <button type="button" onclick=${() => push()}>Add line</button>
+      <button disabled=${form.submitting}>Order</button>
+    </form>
+  `;
+});
+```
+
+- A validator gets `{ value, values }` and returns `true`, `false`, or an error message.
+- `formControl=${field}` binds a field. Use `form.fields.x`, a writable signal.
+- `form.error(name)` is empty until the first submit. `form.errors()`, `form.valid()` and `form.values()` are always current.
+- `form.submit(handler)` returns the `onsubmit` listener. It prevents the page reload and calls `handler` only when valid.
+- `form.reset()` restores initial values. `form.reset(values)` starts from the given ones (use it to edit a saved record); anything left out or `undefined` takes its initial value.
+- Field array rows are keyed by the row object: `For(rows, (row) => row, ...)`.
+
+## Routing
+
+| File in `src/routes/` | URL |
+|---|---|
+| `index.ts` | `/` |
+| `users/index.ts` | `/users` |
+| `users/[id].ts` | `/users/:id` |
+| `docs/[...slug].ts` | `/docs` and `/docs/*` |
+| `(marketing)/about.ts` | `/about` |
+| `404.ts` | shown when nothing matches |
+
+A page's default export receives the route context:
+
+```ts
+import { html, type RouteContext } from 'finewire';
+
+export default (ctx: RouteContext) => html`
+  <h1>User ${() => ctx.params().id}</h1>
+  <p>Tab: ${() => ctx.query().tab ?? 'profile'}</p>
+  <a href="/">Home</a>
+  <button onclick=${() => ctx.navigate('/users/2')}>Next</button>
+`;
+```
+
+`src/main.ts`:
+
+```ts
+import { buildRoutes, createRouter, getNotFound, setDev, type PageModule } from 'finewire';
+
+setDev(import.meta.env.DEV); // template checks in development only
+
+const modules = import.meta.glob('./routes/**/*.ts', { eager: true }) as Record<string, PageModule>;
+createRouter(buildRoutes(modules), { notFound: getNotFound(modules) })
+  .mount(document.getElementById('root')!);
+```
+
+- `params()`, `query()` and `path()` are live. Going from `/users/1` to `/users/2` keeps the page, so read them inside a function, not once in setup.
+- Plain `<a href="/...">` links are routed automatically. There is no `Link` component.
+
+### Protected pages
+
+Every page under `routes/(auth)/` uses `routes/(auth)/guard.ts`, which must exist:
+
+```ts
+import { signal, type GuardLocation, type GuardResult } from 'finewire';
+
+const user = signal<string | null>(null); // normally imported from a service
+
+export default (to: GuardLocation): GuardResult =>
+  user() ? true : { redirect: `/login?next=${encodeURIComponent(to.path)}` };
+```
+
+A default export is a synchronous guard and re-runs when the signals it reads change. For a check that must await, export `guardAsync` instead (not both), and optionally add `(auth)/loading.ts`. Guards are for user experience: enforce access on the server.
+
+## Shared state
+
+No context or providers. Put signals in a module and import it.
+
+```ts
+import { computed, signal } from 'finewire';
+
+const items = signal<number[]>([]);
+
+export const cart = {
+  items: items.asReadonly(),
+  total: computed(() => items().reduce((a, b) => a + b, 0)),
+  add: (price: number) => items.update((l) => [...l, price]),
+};
+```
+
+## Not included
+
+No server-side rendering or hydration, no data-fetching or API routes, no scroll restoration, no sub-path deployment (routes start at `/`), no CSS scoping, no JSX.
+
+## More
+
+- [Documentation](https://kiranmantha.github.io/finewire/)
+- [API reference](https://kiranmantha.github.io/finewire/wiki/API-Reference.html)
+- [Source](https://github.com/KiranMantha/finewire)

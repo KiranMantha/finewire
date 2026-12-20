@@ -150,6 +150,8 @@ Finewire ships as ES modules with TypeScript declarations.
 
 ## Documentation
 
+Building with an AI assistant? Give it [llms.txt](https://kiranmantha.github.io/finewire/llms.txt). It is also in the package at `node_modules/finewire/docs/llms.txt`.
+
 Full documentation is in the [Wiki](https://github.com/KiranMantha/finewire/wiki):
 
 | | |
