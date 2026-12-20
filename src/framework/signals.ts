@@ -242,7 +242,8 @@ class EffectNode extends ReactiveNode {
     super();
     this.scope = { cleanups: [], children: new Set(), effect: this };
     this.state = State.Dirty;
-    schedule(this);
+    // batch: writes made during this first pass wait until it has returned
+    batch(() => this.run());
   }
 
   protected onDirty(): void {
@@ -278,8 +279,8 @@ export interface EffectRef {
 }
 
 export function effect(fn: EffectFn): EffectRef {
-  const node = new EffectNode(fn);
   const owner = currentOwner;
+  const node = new EffectNode(fn);
   const ref = {
     destroy: () => {
       const i = owner ? owner.cleanups.indexOf(ref.destroy) : -1;

@@ -211,11 +211,15 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
   });
 }
 
-function fillChild(anchor: Comment, value: unknown) {
+function fillChild(anchor: Comment, value: unknown, roots?: Node[]) {
   let current: Node[] = [];
 
   const set = (v: unknown) => {
-    current = reconcile(anchor, current, normalize(v));
+    const next = reconcile(anchor, current, normalize(v));
+    // A root-level hole changes the template's own node list; keep it current
+    // so lists and conditionals move and remove the right nodes.
+    if (roots) roots.splice(roots.indexOf(anchor) - current.length, current.length, ...next);
+    current = [...next];
   };
 
   bind([value], () => resolve(value), set);
@@ -248,13 +252,18 @@ function reconcile(anchor: Comment, oldNodes: Node[], newNodes: Node[]): Node[] 
 
 export function instantiate(result: TemplateResult): Node[] {
   const { content, attrDefs, childDefs } = compile(result._strings);
-  const frag = content.cloneNode(true) as DocumentFragment;
+  // importNode, not cloneNode: holes are filled right away, so custom elements
+  // must already belong to the live document.
+  const frag = document.importNode(content, true);
   const nodes = flatIndex(frag);
 
   for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
-  for (const def of childDefs) fillChild(nodes[def.index] as Comment, result._values[def.hole]);
-
-  return Array.from(frag.childNodes);
+  const roots = Array.from(frag.childNodes);
+  for (const def of childDefs) {
+    const anchor = nodes[def.index] as Comment;
+    fillChild(anchor, result._values[def.hole], anchor.parentNode === frag ? roots : undefined);
+  }
+  return roots;
 }
 
 export function render(result: TemplateResult, container: Element): void {

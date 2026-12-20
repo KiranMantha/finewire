@@ -35,3 +35,17 @@ test('a runaway loop throws and the scheduler keeps working', () => {
   n.set(stopped + 1);
   expect(n()).toBe(stopped + 1);
 });
+
+test('a new effect runs immediately', () => {
+  let ran = false;
+  effect(() => { ran = true; });
+  expect(ran).toBe(true);
+});
+
+test('writes during a first run are applied after it returns', () => {
+  const n = signal(0);
+  const seen: number[] = [];
+  effect(() => { seen.push(n()); });
+  batch(() => effect(() => { n.set(1); n.set(2); }));
+  expect(seen).toEqual([0, 2]);
+});
