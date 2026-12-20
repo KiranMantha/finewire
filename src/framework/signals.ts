@@ -377,13 +377,22 @@ function schedule(node: EffectNode): void {
 
 function flush(): void {
   if (batchDepth > 0) return;
+  const errors: unknown[] = [];
   let guard = 0;
   while (scheduled.size > 0) {
     if (++guard > 1000) throw new Error('effect loop: too many flush passes');
     const batch = [...scheduled];
     scheduled.clear();
-    for (const e of batch) e.run();
+    for (const e of batch) {
+      try {
+        e.run();
+      } catch (err) {
+        errors.push(err);
+      }
+    }
   }
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, 'several effects threw');
 }
 
 /** Run `fn`, deferring all effects until it returns. */
