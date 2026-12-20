@@ -1,0 +1,16 @@
+{
+  "name": "create-finewirejs",
+  "version": "0.1.0",
+  "description": "Scaffold a new Finewire app: npm create finewirejs my-app",
+  "type": "module",
+  "bin": { "create-finewirejs": "index.js" },
+  "files": ["index.js", "template"],
+  "engines": { "node": "^20.19.0 || >=22.12.0" },
+  "license": "MIT",
+  "author": "KiranMantha",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/KiranMantha/finewire.git",
+    "directory": "create-finewirejs"
+  }
+}

@@ -1,6 +1,17 @@
 # Getting Started
 
-## Install
+## Quick start
+
+One command creates a project with routing, a component, a service, a form and a protected page:
+
+```bash
+npm create finewirejs my-app
+cd my-app
+npm install
+npm run dev
+```
+
+## Add to an existing project
 
 ```bash
 npm create vite@latest my-app -- --template vanilla-ts

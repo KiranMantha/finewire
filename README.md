@@ -134,6 +134,14 @@ Guards run on every entry and are never cached. Sync guards also re-fire when th
 
 ## Getting started
 
+Create a new app:
+
+```bash
+npm create finewirejs my-app
+```
+
+Or add Finewire to an existing project:
+
 ```bash
 npm install finewirejs
 ```
