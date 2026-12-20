@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "finewirejs": "^0.1.0"
+    "finewirejs": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "~6.0.2",
