@@ -57,3 +57,5 @@ export {
   filePathToPattern,
   type PageModule,
 } from './file-routes.ts';
+
+export { createForm, type Form, type Validators } from './forms.ts';

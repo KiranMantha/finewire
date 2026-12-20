@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
 import { component, For, mount } from '../src/framework/component';
+import { createForm } from '../src/framework/forms';
 import { signal } from '../src/framework/signals';
 import { html } from '../src/framework/template';
 
@@ -100,4 +101,40 @@ test(':model binds selects, including options that arrive later', async () => {
 
 test(':model rejects a read-only value', () => {
   expect(() => show(component(() => html`<input :model=${() => 'x'} />`))).toThrow('writable signal');
+});
+
+test('createForm validates, submits once and resets', async () => {
+  const sent: unknown[] = [];
+  let finish!: () => void;
+  const form = createForm(
+    { name: '', age: 0, agree: false },
+    { name: (v) => !v && 'Name is required', age: (v) => !(v >= 18) && 'Must be 18 or over' },
+  );
+  const el = show(component(() => html`<form onsubmit=${form.submit((v) => { sent.push(v); return new Promise<void>((r) => (finish = r)); })}>
+    <input id="name" :model=${form.fields.name} />
+    <input id="age" type="number" :model=${form.fields.age} />
+    <input id="agree" type="checkbox" :model=${form.fields.agree} />
+    <p>${() => form.error('name')}</p>
+    <button disabled=${form.submitting}>Send</button>
+  </form>`));
+  const message = () => el.querySelector('p')!.textContent;
+  expect(message()).toBe('');
+  $(el, 'button').click();
+  expect(message()).toBe('Name is required');
+  expect(sent).toEqual([]);
+
+  type($(el, '#name'), 'Ada');
+  type($(el, '#age'), '36');
+  expect(message()).toBe('');
+  $(el, 'button').click();
+  expect($(el, 'button').disabled).toBe(true);
+  el.querySelector('form')!.dispatchEvent(new Event('submit'));
+  expect(sent).toEqual([{ name: 'Ada', age: 36, agree: false }]);
+  finish();
+  await new Promise((r) => setTimeout(r));
+  expect($(el, 'button').disabled).toBe(false);
+
+  form.reset();
+  expect($(el, '#name').value).toBe('');
+  expect(message()).toBe('');
 });
