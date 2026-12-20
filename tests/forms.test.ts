@@ -232,3 +232,22 @@ test('field array rows bind to controls, and nest', () => {
   nested.fields.teams.rows()[0].fields.members.rows()[0].fields.name.set('Ada');
   expect(nested.valid()).toBe(true);
 });
+
+test('reset takes values for fields and rows, and ignores a click event', () => {
+  const form = createForm({
+    type: 'expense',
+    lines: fieldArray({ id: '', included: true }, { value: [{ id: 'a' }] }),
+  });
+  const rows = () => form.values().lines;
+  form.reset({ lines: [{ id: 'a', included: false }, { id: 'b' }] });
+  expect(rows()).toEqual([{ id: 'a', included: false }, { id: 'b', included: true }]);
+  expect(form.values().type).toBe('expense');
+  (form.reset as (e: Event) => void)(new Event('click'));
+  expect(form.values()).toEqual({ type: 'expense', lines: [{ id: 'a', included: true }] });
+});
+
+test('the row definition decides the row type', () => {
+  const form = createForm({ lines: fieldArray({ id: '', included: true }, { value: [{ id: 'a' }] }) });
+  const included: boolean = form.values().lines[0].included;
+  expect(included).toBe(true);
+});
