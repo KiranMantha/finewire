@@ -18,9 +18,10 @@
  *   ?disabled=${fn}     -> reactive boolean attribute
  *   .value=${fn}        -> reactive property
  *   @click=${handler}   -> event listener (NOT reactive)
+ *   :model=${signal}    -> two-way binding for form controls
  */
 
-import { bind, resolve } from './signals.ts';
+import { bind, effect, onCleanup, resolve, type WritableSignal } from './signals.ts';
 import { assertTemplate } from './validate.ts';
 
 /** Dev flag: when true, html`` templates are structurally validated once per
@@ -62,7 +63,7 @@ export function keyed(k: unknown, result: TemplateResult): TemplateResult {
 // -- compile (once per call site, cached by strings identity) ---------------
 
 type AttrPart = {
-  kind: 'attr' | 'bool' | 'prop' | 'event' | 'auto';
+  kind: 'attr' | 'bool' | 'prop' | 'event' | 'auto' | 'model';
   el: Element;
   index: number;
   name: string;
@@ -110,7 +111,7 @@ function compile(strings: TemplateStringsArray): Compiled {
       for (const attr of Array.from(el.attributes)) {
         const name = attr.name;
         const value = attr.value;
-        const special = name[0] === '@' || name[0] === '.' || name[0] === '?';
+        const special = name[0] === '@' || name[0] === '.' || name[0] === '?' || name === ':model';
         if (!special && !value.includes(M0)) continue;
 
         const holes: number[] = [];
@@ -120,7 +121,8 @@ function compile(strings: TemplateStringsArray): Compiled {
 
         let kind: AttrPart['kind'] = 'auto';
         let clean = name;
-        if (name[0] === '@') { kind = 'event'; clean = name.slice(1); }
+        if (name === ':model') { kind = 'model'; }
+        else if (name[0] === '@') { kind = 'event'; clean = name.slice(1); }
         else if (name[0] === '.') { kind = 'prop'; clean = name.slice(1); }
         else if (name[0] === '?') { kind = 'bool'; clean = name.slice(1); }
         // The HTML parser lowercases names; property and event names are
@@ -212,6 +214,11 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
     return;
   }
 
+  if (kind === 'model') {
+    bindModel(el as HTMLInputElement, values[holes[0]]);
+    return;
+  }
+
   // ---- natural syntax: onclick=${fn} ----
   // Decided at instantiate time, when the actual value is known. A function in
   // an on* attribute is an event listener; anything else falls through to the
@@ -232,6 +239,44 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
     else if (kind === 'auto') setNatural(el, name, v);
     else el.setAttribute(name, v as string);
   });
+}
+
+/** `:model=${signal}`: two-way binding between a signal and a form control. */
+function bindModel(el: HTMLInputElement, model: unknown): void {
+  const s = model as WritableSignal<unknown>;
+  if (typeof s?.set !== 'function') throw new TypeError('[finewire] :model needs a writable signal');
+  const type = el.type;
+  if (type === 'file') throw new TypeError('[finewire] :model does not work on file inputs; use onchange');
+
+  const select = el as unknown as HTMLSelectElement;
+  const numeric = () => typeof s.peek() === 'number';
+  const coerce = (text: string) => (numeric() ? (text === '' ? NaN : Number(text)) : text);
+
+  const read = (): unknown => {
+    if (type === 'checkbox') return el.checked;
+    if (type === 'select-multiple') return Array.from(select.selectedOptions, (o) => o.value);
+    return coerce(el.value);
+  };
+  const write = (v: unknown): void => {
+    if (type === 'checkbox') el.checked = !!v;
+    else if (type === 'radio') el.checked = String(v) === el.value;
+    else if (type === 'select-multiple') {
+      for (const o of Array.from(select.options)) o.selected = (v as string[]).includes(o.value);
+    }
+    // rewriting an equal value would move the cursor, or turn "1." into "1"
+    else if (!Object.is(coerce(el.value), v)) el.value = v == null || Number.isNaN(v) ? '' : String(v);
+  };
+
+  const event = type === 'checkbox' || type === 'radio' || type.startsWith('select') ? 'change' : 'input';
+  el.addEventListener(event, () => s.set(read()));
+  effect(() => write(s()));
+
+  if (type.startsWith('select')) {
+    // options that arrive later (after a fetch, say) still get selected
+    const observer = new MutationObserver(() => write(s.peek()));
+    observer.observe(el, { childList: true, subtree: true });
+    onCleanup(() => observer.disconnect());
+  }
 }
 
 function fillChild(anchor: Comment, value: unknown) {
@@ -308,7 +353,12 @@ export function instantiate(result: TemplateResult): Node[] {
 
   // children first: <select value=${x}> needs its options to exist
   for (const def of childDefs) fillChild(nodes[def.index] as Comment, result._values[def.hole]);
-  for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
+  // :model goes last: it reads type, value and multiple, which may be dynamic
+  const models = attrDefs.filter((d) => d.kind === 'model');
+  for (const def of attrDefs) {
+    if (def.kind !== 'model') fillAttr(nodes[def.index] as Element, def, result._values);
+  }
+  for (const def of models) fillAttr(nodes[def.index] as Element, def, result._values);
 
   return Array.from(frag.childNodes);
 }

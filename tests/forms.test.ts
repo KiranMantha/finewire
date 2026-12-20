@@ -45,3 +45,59 @@ test('submit handlers receive the form', () => {
   $(el, 'button').click();
   expect(sent).toBe(1);
 });
+
+const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
+  el.value = value;
+  el.dispatchEvent(new Event('input'));
+};
+const choose = (el: Element) => el.dispatchEvent(new Event('change'));
+
+test(':model binds text, textarea and number controls both ways', () => {
+  const s = signal('a'), n = signal(1);
+  const el = show(component(() => html`<input id="t" :model=${s} /><textarea :model=${s}></textarea><input id="n" type="number" :model=${n} />`));
+  type($(el, 'textarea'), 'typed');
+  expect(s()).toBe('typed');
+  expect($(el, '#t').value).toBe('typed');
+  type($(el, '#n'), '42');
+  expect(n()).toBe(42);
+  type($(el, '#n'), '');
+  expect(n()).toBeNaN();
+  n.set(7);
+  expect($(el, '#n').value).toBe('7');
+});
+
+test(':model binds checkboxes and radios', () => {
+  const on = signal(false), pick = signal('a');
+  const el = show(component(() => html`<input id="c" type="checkbox" :model=${on} />
+    <input id="a" type="radio" name="m" value="a" :model=${pick} />
+    <input id="b" type="radio" name="m" value=${'b'} :model=${pick} />`));
+  expect($(el, '#a').checked).toBe(true);
+  $(el, '#c').click();
+  $(el, '#b').click();
+  expect(on()).toBe(true);
+  expect(pick()).toBe('b');
+  pick.set('a');
+  expect($(el, '#a').checked).toBe(true);
+});
+
+test(':model binds selects, including options that arrive later', async () => {
+  const one = signal('b'), many = signal(['a']), options = signal<string[]>([]);
+  const list = () => For(options, (o) => o, (o) => html`<option value=${o}>${o}</option>`);
+  const el = show(component(() => html`<select id="one" :model=${one}>${list()}</select><select id="many" multiple :model=${many}>${list()}</select>`));
+  options.set(['a', 'b', 'c']);
+  await Promise.resolve();
+  const single = $<HTMLSelectElement>(el, '#one');
+  const multi = $<HTMLSelectElement>(el, '#many');
+  expect(single.value).toBe('b');
+  expect(Array.from(multi.selectedOptions, (o) => o.value)).toEqual(['a']);
+  single.value = 'c';
+  choose(single);
+  multi.options[2].selected = true;
+  choose(multi);
+  expect(one()).toBe('c');
+  expect(many()).toEqual(['a', 'c']);
+});
+
+test(':model rejects a read-only value', () => {
+  expect(() => show(component(() => html`<input :model=${() => 'x'} />`))).toThrow('writable signal');
+});
