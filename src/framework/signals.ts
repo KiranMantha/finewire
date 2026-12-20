@@ -231,11 +231,15 @@ export type CleanupFn = () => void;
 export type EffectFn = (onCleanup: (fn: CleanupFn) => void) => void;
 
 class EffectNode extends ReactiveNode {
-  private cleanup: CleanupFn | null = null;
   private destroyed = false;
+  /** Owns everything created during a run; emptied before the next one. */
+  private readonly scope: Owner;
+
+  private readonly parent = currentOwner?.effect;
 
   constructor(private readonly fn: EffectFn) {
     super();
+    this.scope = { cleanups: [], children: new Set(), effect: this };
     this.state = State.Dirty;
     schedule(this);
   }
@@ -245,26 +249,25 @@ class EffectNode extends ReactiveNode {
   }
 
   protected recompute(): void {
-    this.runCleanup();
     this.state = State.Clean;
-    this.runInContext(() => this.fn((c) => (this.cleanup = c)));
+    disposeOwner(this.scope);
+    runWithOwner(this.scope, () =>
+      this.runInContext(() => this.fn((c) => this.scope.cleanups.push(c)))
+    );
+    if (this.destroyed) this.destroy(); // destroyed itself mid-run
   }
 
   run(): void {
+    // An enclosing effect goes first: its re-run may dispose this one.
+    this.parent?.run();
     if (this.destroyed) return;
     this.updateIfNecessary(); // may decide nothing actually changed → no run
-  }
-
-  private runCleanup(): void {
-    const c = this.cleanup;
-    this.cleanup = null;
-    c?.();
   }
 
   destroy(): void {
     this.destroyed = true;
     scheduled.delete(this);
-    this.runCleanup();
+    disposeOwner(this.scope);
     this.unlink();
   }
 }
@@ -275,8 +278,15 @@ export interface EffectRef {
 
 export function effect(fn: EffectFn): EffectRef {
   const node = new EffectNode(fn);
-  const ref = { destroy: () => node.destroy() };
-  currentOwner?.cleanups.push(ref.destroy); // torn down when the owner disposes
+  const owner = currentOwner;
+  const ref = {
+    destroy: () => {
+      const i = owner ? owner.cleanups.indexOf(ref.destroy) : -1;
+      if (i !== -1) owner!.cleanups.splice(i, 1);
+      node.destroy();
+    },
+  };
+  owner?.cleanups.push(ref.destroy); // torn down when the owner disposes
   return ref;
 }
 
@@ -290,7 +300,9 @@ export function effect(fn: EffectFn): EffectRef {
 
 interface Owner {
   cleanups: Array<() => void>;
-  children: Owner[];
+  children: Set<Owner>;
+  /** nearest enclosing effect */
+  effect?: EffectNode;
 }
 
 let currentOwner: Owner | null = null;
@@ -300,8 +312,8 @@ export function createRoot<T>(fn: (dispose: () => void) => T): {
   value: T;
   dispose: () => void;
 } {
-  const owner: Owner = { cleanups: [], children: [] };
-  currentOwner?.children.push(owner);
+  const owner: Owner = { cleanups: [], children: new Set(), effect: currentOwner?.effect };
+  currentOwner?.children.add(owner);
   const dispose = () => disposeOwner(owner);
   const prev = currentOwner;
   currentOwner = owner;
@@ -313,10 +325,14 @@ export function createRoot<T>(fn: (dispose: () => void) => T): {
 }
 
 function disposeOwner(o: Owner): void {
-  for (const c of o.children) disposeOwner(c);
-  o.children.length = 0;
-  for (let i = o.cleanups.length - 1; i >= 0; i--) o.cleanups[i]();
-  o.cleanups.length = 0;
+  const { children, cleanups } = o;
+  o.children = new Set();
+  o.cleanups = [];
+  // untracked: a cleanup's reads must not subscribe whoever triggered disposal
+  untracked(() => {
+    for (const c of children) disposeOwner(c);
+    for (let i = cleanups.length - 1; i >= 0; i--) cleanups[i]();
+  });
 }
 
 /** Register a callback to run when the current owner disposes. */

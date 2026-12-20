@@ -12,7 +12,7 @@
  */
 
 import {
-    signal, computed, effect, createRoot,
+    signal, computed, effect, createRoot, getOwner, runWithOwner,
     type Component, type Setup,
   } from './index.ts';
   import { component } from './index.ts';
@@ -246,6 +246,8 @@ import {
         let guardSeq = 0;
 
         const swap = createRoot(() => {
+          // Pages belong to the router, not to the effect that picks them.
+          const owner = getOwner();
           return effect(() => {
             const def = parsed().match?.def ?? null;
             const token = ++guardSeq; // this evaluation's identity
@@ -264,7 +266,7 @@ import {
                 meta: def?.meta ?? {},
                 navigate,
               };
-              current = comp(ctx);
+              current = runWithOwner(owner, () => comp(ctx));
               current.nodes.forEach((n) => container.appendChild(n));
             };
 
@@ -282,7 +284,9 @@ import {
               container.textContent = '';
               const comp = def?.loading ? asComponent(def.loading) : null;
               if (!comp) return;
-              current = comp({ params, query, path, name: def?.name ?? '', meta: def?.meta ?? {}, navigate });
+              current = runWithOwner(owner, () =>
+                comp({ params, query, path, name: def?.name ?? '', meta: def?.meta ?? {}, navigate }),
+              );
               current.nodes.forEach((n) => container.appendChild(n));
             };
 
