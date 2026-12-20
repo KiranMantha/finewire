@@ -1,9 +1,58 @@
 <!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta http-equiv="refresh" content="0; url=wiki/Home.html" />
-    <title>Finewire</title>
-  </head>
-  <body><a href="wiki/Home.html">Finewire documentation</a></body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finewire · Signals-based UI framework</title>
+  <meta name="description" content="A tiny signals-based UI framework with fine-grained reactivity. No virtual DOM, no re-renders.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top"><div>
+    <a class="brand" href="./"><img src="assets/logo.svg" alt="">Finewire</a>
+    <a href="wiki/Getting-Started.html">Docs</a>
+    <a href="wiki/API-Reference.html">API</a>
+    <a href="https://github.com/KiranMantha/finewire">GitHub</a>
+  </div></header>
+
+  <main id="content">
+    <section class="hero">
+      <img src="assets/logo.svg" alt="Finewire logo">
+      <h1>Update the node, <span>not the tree.</span></h1>
+      <p>A tiny signals-based UI framework. Components run once, and a state change patches only the DOM nodes that read it.</p>
+      <div class="actions">
+        <a class="button primary" href="wiki/Getting-Started.html">Get started</a>
+        <a class="button" href="https://github.com/KiranMantha/finewire">View on GitHub</a>
+      </div>
+      <pre class="install"><code>npm install finewirejs</code></pre>
+    </section>
+
+    <div class="wrap">
+<pre class="highlight"><code><span class="k">import</span> { component, html, mount, signal } <span class="k">from</span> <span class="s">'finewirejs'</span>;
+
+<span class="k">const</span> Counter = <span class="nf">component</span>(() =&gt; {
+  <span class="k">const</span> count = <span class="nf">signal</span>(<span class="mi">0</span>);
+
+  <span class="k">return</span> <span class="nf">html</span><span class="s">`
+    &lt;button onclick=</span>${() =&gt; count.<span class="nf">update</span>((n) =&gt; n + <span class="mi">1</span>)}<span class="s">&gt;+1&lt;/button&gt;
+    &lt;p&gt;Count: </span>${count}<span class="s">&lt;/p&gt;
+  `</span>;
+});
+
+<span class="nf">mount</span>(<span class="nf">Counter</span>(), document.<span class="nf">getElementById</span>(<span class="s">'root'</span>)!);</code></pre>
+
+      <div class="cards">
+        <a class="card" href="wiki/Signals.html"><h3>Fine-grained signals</h3><p>signal, computed and effect track what they read. No dependency arrays.</p></a>
+        <a class="card" href="wiki/Templates-and-Reactivity.html"><h3>No virtual DOM</h3><p>Tagged templates in plain HTML. No JSX and no compile step for templates.</p></a>
+        <a class="card" href="wiki/Forms.html"><h3>Signal-driven forms</h3><p>Two-way binding, validators and submit handling built in.</p></a>
+        <a class="card" href="wiki/Routing.html"><h3>File-based routing</h3><p>Drop a file in routes/ to get a URL. Works with Vite.</p></a>
+        <a class="card" href="wiki/Guards-and-Auth.html"><h3>Route guards</h3><p>Put pages in (auth)/ to protect them.</p></a>
+        <a class="card" href="wiki/Components.html"><h3>Small and typed</h3><p>About 4.7 KB gzipped for the core, written in TypeScript.</p></a>
+      </div>
+    </div>
+  </main>
+  <footer>MIT licensed · © Kiran Mantha</footer>
+</body>
 </html>
