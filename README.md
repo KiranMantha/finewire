@@ -1,4 +1,4 @@
-# Finewire
+# <img src="docs/assets/logo.svg" alt="" width="40" align="top"> Finewire
 
 **A tiny signals-based UI framework with fine-grained reactivity — no virtual DOM, no re-renders.**
 

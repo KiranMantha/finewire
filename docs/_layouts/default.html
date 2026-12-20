@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page.title }} · Finewire</title>
+  <meta name="description" content="{{ site.description }}">
+  <link rel="icon" href="{{ '/assets/logo.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}">
+</head>
+<body>
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top"><div>
+    <a class="brand" href="{{ '/' | relative_url }}"><img src="{{ '/assets/logo.svg' | relative_url }}" alt="">Finewire</a>
+    <a href="{{ '/wiki/Getting-Started.html' | relative_url }}">Docs</a>
+    <a href="{{ '/wiki/API-Reference.html' | relative_url }}">API</a>
+    <a href="https://github.com/KiranMantha/finewire">GitHub</a>
+  </div></header>
+  {% assign groups = "Start:Home,Getting-Started,Mental-Model-vs-React|Core:Signals,Templates-and-Reactivity,Components,Sharing-State|Building apps:Forms,Routing,Guards-and-Auth|Reference:API-Reference,Gotchas-and-FAQ" | split: "|" %}
+  <div class="docs">
+    <aside class="side"><nav aria-label="Documentation">
+      {% for group in groups %}
+        {% assign parts = group | split: ":" %}
+        {% assign names = parts[1] | split: "," %}
+        <h2>{{ parts[0] }}</h2>
+        {% for name in names %}
+          {% assign file = name | append: ".md" %}
+          {% assign label = name | replace: "-", " " | replace: "Home", "Overview" %}
+          <a href="{{ '/wiki/' | append: name | append: '.html' | relative_url }}"{% if page.name == file %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      {% endfor %}
+    </nav></aside>
+    <main class="content" id="content">
+      {{ content }}
+      {% assign order = "Home,Getting-Started,Mental-Model-vs-React,Signals,Templates-and-Reactivity,Components,Sharing-State,Forms,Routing,Guards-and-Auth,API-Reference,Gotchas-and-FAQ" | split: "," %}
+      {% assign previous = "" %}
+      {% assign next = "" %}
+      {% assign found = false %}
+      {% for name in order %}
+        {% assign file = name | append: ".md" %}
+        {% if file == page.name %}
+          {% assign found = true %}
+        {% elsif found %}
+          {% assign next = name %}
+          {% break %}
+        {% else %}
+          {% assign previous = name %}
+        {% endif %}
+      {% endfor %}
+      <div class="pager">
+        {% if previous != "" %}<a href="{{ '/wiki/' | append: previous | append: '.html' | relative_url }}"><small>Previous</small>{{ previous | replace: "-", " " | replace: "Home", "Overview" }}</a>{% endif %}
+        {% if next != "" %}<a href="{{ '/wiki/' | append: next | append: '.html' | relative_url }}"><small>Next</small>{{ next | replace: "-", " " }}</a>{% endif %}
+      </div>
+    </main>
+  </div>
+</body>
+</html>
