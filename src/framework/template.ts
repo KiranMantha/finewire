@@ -303,8 +303,9 @@ export function instantiate(result: TemplateResult): Node[] {
   const frag = document.importNode(content, true);
   const nodes = flatIndex(frag);
 
-  for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
+  // children first: <select value=${x}> needs its options to exist
   for (const def of childDefs) fillChild(nodes[def.index] as Comment, result._values[def.hole]);
+  for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
 
   return Array.from(frag.childNodes);
 }

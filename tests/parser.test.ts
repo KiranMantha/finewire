@@ -26,3 +26,13 @@ test('holes in raw-text elements and comments are unaffected', () => {
   expect(el.querySelector('p')!.title).toBe('x > c');
   expect(el.querySelector('p')!.textContent).toBe('d');
 });
+
+test('a select takes a list of options and selects the bound value', () => {
+  const colors = signal(['red', 'green']);
+  const el = show(component(() => html`<select value=${'green'}>${For(colors, (c) => c, (c) => html`<option value=${c}>${c}</option>`)}</select>`));
+  const select = el.querySelector('select')!;
+  expect(select.value).toBe('green');
+  colors.set(['red', 'green', 'blue']);
+  expect([...select.options].map((o) => o.text)).toEqual(['red', 'green', 'blue']);
+  expect(select.value).toBe('green');
+});
