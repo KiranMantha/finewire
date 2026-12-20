@@ -3,19 +3,15 @@
 **A tiny signals-based UI framework with fine-grained reactivity — no virtual DOM, no re-renders.**
 
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-![size](https://img.shields.io/badge/core-~3.7KB%20gzip-brightgreen.svg)
+![size](https://img.shields.io/badge/core-~4.3KB%20gzip-brightgreen.svg)
 ![types](https://img.shields.io/badge/TypeScript-strict-blue.svg)
-
-[Wiki & Docs](https://github.com/KiranMantha/finewire/wiki) · [Getting Started](https://github.com/KiranMantha/finewire/wiki/Getting-Started)
-
-</div>
 
 ---
 
 Finewire is a small framework for building single-page apps. A component's setup runs **once**; a state change patches only the specific DOM nodes that depend on it. There's no virtual DOM, no diffing, and no component re-execution — which means no `useMemo`, no `useCallback`, no dependency arrays, and nothing to memoize.
 
 ```ts
-import { signal, html, component, mount } from './framework';
+import { signal, html, component, mount } from 'finewirejs';
 
 const Counter = component(() => {
   const count = signal(0);
@@ -35,7 +31,7 @@ Clicking `+1` updates the `<p>` — it does **not** re-run `Counter`. The body e
 - **No re-renders.** The component function runs once. State changes patch nodes directly, so the whole class of "why is this re-rendering?" problems — and the hooks that exist to tame them — simply don't apply.
 - **Fine-grained by default.** Only the exact hole that reads a changed signal updates. The rest of the DOM is untouched.
 - **One rule, not a hook zoo.** A template hole is *live* if you give it a function, *frozen* if you give it a value. That single idea replaces the dependency-array apparatus.
-- **Tiny.** ~3.7KB gzipped core, ~6.4KB with the router.
+- **Tiny.** ~4.3KB gzipped core, ~6.1KB with the router.
 - **Standard HTML.** Tagged template literals — no JSX, no compile step, no directives polluting your markup.
 - **File-based routing** built in, with dynamic params, catch-alls, and folder-based auth guards.
 - **Strict TypeScript** throughout.
@@ -81,7 +77,7 @@ Setup runs once. Props that change over time are passed as accessors (functions)
 
 ### Routing
 
-Files in `src/routes/` become URLs:
+Files in `src/routes/` become URLs (the file discovery below uses Vite's `import.meta.glob`):
 
 ```
 routes/
@@ -94,7 +90,9 @@ routes/
 
 ```ts
 // routes/users/[id].ts
-export default (ctx) => html`<h1>User ${() => ctx.params().id}</h1>`;
+import { html, type RouteContext } from 'finewirejs';
+
+export default (ctx: RouteContext) => html`<h1>User ${() => ctx.params().id}</h1>`;
 ```
 
 ```ts
@@ -120,40 +118,41 @@ routes/
 ```
 
 ```ts
-// routes/(auth)/guard.ts
-export default (to) => {
+// routes/(auth)/guard.ts (isLoggedIn and hasRole are yours)
+import type { GuardLocation } from 'finewirejs';
+
+export default (to: GuardLocation) => {
   if (!isLoggedIn()) return { redirect: `/login?next=${to.path}` };
   if (to.meta.roles && !to.meta.roles.some(hasRole)) return { redirect: '/403' };
   return true;
 };
 ```
 
-Guards run on every entry, never cached, and re-fire reactively when auth state changes (log out and you're redirected off a protected page with no navigation). Sync and async guards are both supported. **Route guards are UX, not security** — enforce real access control on your server.
+Guards run on every entry and are never cached. Sync guards also re-fire when the auth signals they read change (log out and you're redirected off a protected page with no navigation). Async guards, exported as `guardAsync`, don't track signals read after their first `await`. **Route guards are UX, not security** — enforce real access control on your server.
 
 ## Getting started
 
 ```bash
-git clone https://github.com/KiranMantha/finewirejs.git
-cd finewirejs
-npm install
-npm run dev
+npm install finewirejs
 ```
 
-The framework source lives in `src/framework/`; your app code lives alongside it in `src/`. See the [Getting Started guide](https://github.com/KiranMantha/finewirejs/wiki/Getting-Started) for project layout, TypeScript config, and the recommended path alias.
+Finewire ships as ES modules with TypeScript declarations.
 
 ## Documentation
 
-Full documentation is in the **[Wiki](https://github.com/KiranMantha/finewirejs/wiki)**:
+Full documentation is in the [Wiki](https://github.com/KiranMantha/finewire/wiki):
 
 | | |
 |---|---|
-| [Signals](https://github.com/KiranMantha/finewirejs/wiki/Signals) | `signal`, `computed`, `effect`, and when to use each |
-| [Templates & Reactivity](https://github.com/KiranMantha/finewirejs/wiki/Templates-and-Reactivity) | the values-vs-functions rule, events, control flow |
-| [Components](https://github.com/KiranMantha/finewirejs/wiki/Components) | props, lifecycle, composition |
-| [Routing](https://github.com/KiranMantha/finewirejs/wiki/Routing) | file conventions, params, navigation |
-| [Guards & Auth](https://github.com/KiranMantha/finewirejs/wiki/Guards-and-Auth) | protected routes, sync/async guards, roles |
-| [Mental Model vs React](https://github.com/KiranMantha/finewirejs/wiki/Mental-Model-vs-React) | what replaces hooks |
-| [API Reference](https://github.com/KiranMantha/finewirejs/wiki/API-Reference) | every export |
+| [Getting Started](https://github.com/KiranMantha/finewire/wiki/Getting-Started) | install, project layout, first app |
+| [Signals](https://github.com/KiranMantha/finewire/wiki/Signals) | `signal`, `computed`, `effect`, batching, cleanup |
+| [Templates and Reactivity](https://github.com/KiranMantha/finewire/wiki/Templates-and-Reactivity) | holes, attributes, events |
+| [Components](https://github.com/KiranMantha/finewire/wiki/Components) | props, lifecycle, lists, conditionals |
+| [Routing](https://github.com/KiranMantha/finewire/wiki/Routing) | file conventions, params, navigation |
+| [Guards and Auth](https://github.com/KiranMantha/finewire/wiki/Guards-and-Auth) | protected routes, sync and async guards, roles |
+| [Mental Model vs React](https://github.com/KiranMantha/finewire/wiki/Mental-Model-vs-React) | what replaces hooks |
+| [API Reference](https://github.com/KiranMantha/finewire/wiki/API-Reference) | every export |
+| [Gotchas and FAQ](https://github.com/KiranMantha/finewire/wiki/Gotchas-and-FAQ) | common mistakes and known limits |
 
 ## How it compares
 
@@ -173,14 +172,15 @@ The trade: you learn one rule (live holes are functions, frozen holes are values
 ## Project scripts
 
 ```bash
-npm run dev       # start the Vite dev server
-npm run build     # type-check and build
-npm run preview   # preview the production build
+npm run dev         # start the demo app with Vite
+npm test            # run the tests
+npm run build       # build the library into dist/
+npm run build:demo  # type-check and build the demo into dist-demo/
 ```
 
 ## Status
 
-Finewire is in active development (v0.1.x). The reactive core, templating, components, and router are stable and tested. Server-side rendering works for first paint; full hydration is experimental. See the [FAQ](https://github.com/KiranMantha/finewirejs/wiki/Gotchas-and-FAQ#ssr-and-hydration) for details.
+Finewire is in early development (v0.1.x), so the API may change. The reactive core, templates, components and router have tests. There is no server-side rendering or hydration.
 
 ## License
 

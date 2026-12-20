@@ -20,8 +20,8 @@
  *   @click=${handler}   -> event listener (NOT reactive)
  */
 
-import { bind, resolve } from './signals';
-import { assertTemplate } from './validate';
+import { bind, resolve } from './signals.ts';
+import { assertTemplate } from './validate.ts';
 
 /** Dev flag: when true, html`` templates are structurally validated once per
  *  call site and throw a located error if malformed. Set false in production. */
