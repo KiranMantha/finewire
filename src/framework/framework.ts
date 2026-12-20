@@ -64,6 +64,7 @@ export {
   type Form,
   type FieldGroup,
   type FieldArray,
+  type Initial,
   type ArrayConfig,
   type Values,
   type FieldConfig,

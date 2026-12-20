@@ -32,6 +32,7 @@ Everything is imported from `finewire`.
 | `Show(cond, render)` | conditional block |
 | `createForm(fields)` | form state, see [Forms](Forms) |
 | `fieldArray(row, { value?, validators? })` | repeating group inside `createForm` |
+| `form.reset(values?)` | back to the initial values, or the ones given |
 
 ## Routing
 

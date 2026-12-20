@@ -261,7 +261,7 @@ const Signup = component(() => {
 | `valid()` | true when there are no errors |
 | `submit(fn)` | an `onsubmit` listener |
 | `submitting()` | true while `fn` is running |
-| `reset()` | restore initial values and hide errors |
+| `reset(values?)` | restore initial values, or the ones given, and hide errors |
 
 The field names are fixed by what you pass in. For repeating groups, see [fieldArray](#repeating-rows-fieldarray). If you name the field types separately, use `type`, not `interface`:
 
@@ -424,7 +424,9 @@ The same pattern covers checks that need the server, such as "is this username t
 
 ### Clearing after success
 
-Call `form.reset()`. To keep one value, set it again afterwards:
+Call `form.reset()`. To fill the form with a saved record, pass its values, for example `form.reset({ name: 'Ada' })`. Fields you leave out go back to their initial values, and a later `form.reset()` still returns to the initial values.
+
+To keep one value, set it again afterwards:
 
 ```ts
 import { createForm } from 'finewire';
@@ -580,7 +582,8 @@ const Order = component(() => {
 - In a row's validator, `control.values` holds that row's values.
 - `form.valid()` is false if any row is invalid, and one submit reveals errors in every row.
 - `form.errors()` lists the array's own error, not the errors inside rows.
-- `form.reset()` restores the starting rows.
+- `form.reset()` restores the starting rows. `form.reset({ lines: [...] })` starts from those rows instead, which is how you fill the form to edit a saved record.
+- The row definition decides the row's type. `value` may leave fields out.
 - A row can contain another `fieldArray`.
 
 ### Multi-step forms

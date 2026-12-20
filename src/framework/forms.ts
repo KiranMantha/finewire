@@ -25,7 +25,7 @@ declare const ROW: unique symbol;
 export interface ArrayConfig<R> {
   row: Definition<R>;
   // not `value`/`validators`: TypeScript would mistake this for a FieldConfig
-  start: Partial<Values<R>>[];
+  start: Initial<R>[];
   checks: Validator<Values<R>[]>[];
   [ROW]?: R; // type only
 }
@@ -37,10 +37,15 @@ export type Values<T> = {
   [K in keyof T]: [T[K]] extends [ArrayConfig<infer R>] ? Values<R>[] : T[K];
 };
 
+/** Values to start from. Anything left out, in rows too, takes its initial value. */
+export type Initial<T> = {
+  [K in keyof T]?: [T[K]] extends [ArrayConfig<infer R>] ? Initial<R>[] : T[K];
+};
+
 export interface FieldArray<R> {
   rows: ReadonlySignal<FieldGroup<R>[]>;
   /** Append a row; anything not given starts at its default. */
-  push(values?: Partial<Values<R>>): void;
+  push(values?: Initial<R>): void;
   remove(row: FieldGroup<R>): void;
 }
 
@@ -64,7 +69,11 @@ export interface FieldGroup<T> {
 export interface Form<T> extends FieldGroup<T> {
   /** True while an async submit handler is running. */
   submitting: ReadonlySignal<boolean>;
-  reset(): void;
+  /**
+   * Back to the starting values, or to `values` where given (rows included),
+   * and hide errors. The starting values themselves do not change.
+   */
+  reset(values?: Initial<T>): void;
   /** An onsubmit listener that calls `handler` only when the form is valid. */
   submit(handler: (values: Values<T>) => unknown): (event?: Event) => Promise<void>;
 }
@@ -83,7 +92,7 @@ const isArray = (entry: unknown): entry is ArrayConfig<any> => arrays.has(entry 
 export function fieldArray<R extends Record<string, unknown>>(
   row: Definition<R>,
   // NoInfer: the row alone decides R, so a partial `value` cannot narrow it
-  options: { value?: Partial<Values<NoInfer<R>>>[]; validators?: Validator<Values<NoInfer<R>>[]>[] } = {},
+  options: { value?: Initial<NoInfer<R>>[]; validators?: Validator<Values<NoInfer<R>>[]>[] } = {},
 ): ArrayConfig<R> {
   const config: ArrayConfig<R> = { row, start: options.value ?? [], checks: options.validators ?? [] };
   arrays.add(config);
@@ -99,15 +108,15 @@ function createGroup(
   const fields: Record<string, any> = {};
   const rules: Record<string, Validator<any>[]> = {};
   const read: Record<string, () => unknown> = {};
-  const resets: Array<() => void> = [];
+  const resets: Array<(to: Record<string, unknown>) => void> = [];
   const lists: ReadonlySignal<ReturnType<typeof createGroup>[]>[] = [];
 
   for (const name of names) {
     const entry = definition[name];
     if (isArray(entry)) {
       const make = (values?: Record<string, unknown>) => createGroup(entry.row, submitted, values);
-      const start = () => ((given[name] ?? entry.start) as Record<string, unknown>[]).map(make);
-      const rows = signal(start());
+      const start = (to: Record<string, unknown>) => ((to[name] ?? entry.start) as Record<string, unknown>[]).map(make);
+      const rows = signal(start(given));
       fields[name] = {
         rows: rows.asReadonly(),
         push: (values?: Record<string, unknown>) => rows.set([...rows.peek(), make(values)]),
@@ -115,16 +124,17 @@ function createGroup(
       };
       rules[name] = entry.checks;
       read[name] = () => rows().map((r) => r.values());
-      resets.push(() => rows.set(start()));
+      resets.push((to) => rows.set(start(to)));
       lists.push(rows);
     } else {
       const config = isConfig(entry) ? entry : undefined;
-      const initial = name in given ? given[name] : config ? config.value : entry;
-      const field = signal(initial);
+      const initial = config ? config.value : entry;
+      const start = (to: Record<string, unknown>) => (name in to ? to[name] : initial);
+      const field = signal(start(given));
       fields[name] = field;
       if (config) rules[name] = config.validators;
       read[name] = field;
-      resets.push(() => field.set(initial));
+      resets.push((to) => field.set(start(to)));
     }
   }
 
@@ -157,7 +167,7 @@ function createGroup(
     valid,
     error: (name: string): string => (submitted() && errors()[name]) || '',
     invalid: (name: string): boolean => submitted() && name in errors(),
-    restore: () => resets.forEach((restore) => restore()),
+    restore: (to: Record<string, unknown> = {}) => resets.forEach((restore) => restore(to)),
   };
 }
 
@@ -170,9 +180,11 @@ export function createForm<T extends Record<string, unknown>>(definition: Defini
   return {
     ...(members as unknown as FieldGroup<T>),
     submitting: submitting.asReadonly(),
-    reset() {
+    reset(to) {
+      // `onclick=${form.reset}` passes the event, which is not a set of values
+      const given = to instanceof Event ? undefined : (to as Record<string, unknown> | undefined);
       batch(() => {
-        restore();
+        restore(given);
         submitted.set(false);
       });
     },
