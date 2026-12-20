@@ -211,16 +211,13 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
   });
 }
 
-function fillChild(anchor: Comment, value: unknown, roots?: Node[]) {
-  let current: Node[] = [];
+function fillChild(anchor: Comment, value: unknown) {
+  // The hole's content is whatever sits between these two comments, so nested
+  // regions can change without anyone holding a stale node list.
+  const start = document.createComment('');
+  anchor.parentNode!.insertBefore(start, anchor);
 
-  const set = (v: unknown) => {
-    const next = reconcile(anchor, current, normalize(v));
-    // A root-level hole changes the template's own node list; keep it current
-    // so lists and conditionals move and remove the right nodes.
-    if (roots) roots.splice(roots.indexOf(anchor) - current.length, current.length, ...next);
-    current = [...next];
-  };
+  const set = (v: unknown) => reconcile(start, anchor, normalize(v));
 
   bind([value], () => resolve(value), set);
 }
@@ -233,7 +230,7 @@ function normalize(v: unknown): Node[] {
   // A component instance ({ nodes, dispose }) embedded directly: `${Card()}`.
   // Its owner is already parented to the enclosing component, so disposal
   // cascades — we only need its nodes here. Duck-typed to avoid a cyclic import.
-  if (isComponentInstance(v)) return v.nodes;
+  if (isComponentInstance(v)) return span(v.nodes);
   return [document.createTextNode(String(v))];
 }
 
@@ -241,13 +238,33 @@ const isComponentInstance = (v: unknown): v is { nodes: Node[] } =>
   !!v && typeof v === 'object' && Array.isArray((v as { nodes?: unknown }).nodes)
     && typeof (v as { dispose?: unknown }).dispose === 'function';
 
+/**
+ * Every node from the first to the last of `nodes`. A template's first and last
+ * nodes never change, but dynamic content between them does.
+ */
+export function span(nodes: Node[]): Node[] {
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  if (first === last || !first.parentNode || first.parentNode !== last.parentNode) return nodes;
+  const out: Node[] = [];
+  for (let n: Node | null = first; n && n !== last; n = n.nextSibling) out.push(n);
+  out.push(last);
+  return out;
+}
+
 // Keyed-ish reconcile: reuse nodes by referential identity, order before anchor.
-function reconcile(anchor: Comment, oldNodes: Node[], newNodes: Node[]): Node[] {
+function reconcile(start: Comment, anchor: Comment, newNodes: Node[]): void {
   const parent = anchor.parentNode!;
-  const newSet = new Set(newNodes);
-  for (const n of oldNodes) if (!newSet.has(n) && n.parentNode === parent) parent.removeChild(n);
+  const keep = new Set(newNodes);
+  // Removed nodes go to a fragment, not nowhere: a cached instance stays whole
+  // and its holes keep a parent to update into.
+  const removed = document.createDocumentFragment();
+  for (let n = start.nextSibling!; n !== anchor; ) {
+    const next = n.nextSibling!;
+    if (!keep.has(n)) removed.appendChild(n);
+    n = next;
+  }
   for (const n of newNodes) parent.insertBefore(n, anchor); // insertBefore moves existing nodes
-  return newNodes;
 }
 
 export function instantiate(result: TemplateResult): Node[] {
@@ -258,15 +275,12 @@ export function instantiate(result: TemplateResult): Node[] {
   const nodes = flatIndex(frag);
 
   for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
-  const roots = Array.from(frag.childNodes);
-  for (const def of childDefs) {
-    const anchor = nodes[def.index] as Comment;
-    fillChild(anchor, result._values[def.hole], anchor.parentNode === frag ? roots : undefined);
-  }
-  return roots;
+  for (const def of childDefs) fillChild(nodes[def.index] as Comment, result._values[def.hole]);
+
+  return Array.from(frag.childNodes);
 }
 
 export function render(result: TemplateResult, container: Element): void {
   container.textContent = '';
-  for (const n of instantiate(result)) container.appendChild(n);
+  for (const n of span(instantiate(result))) container.appendChild(n);
 }

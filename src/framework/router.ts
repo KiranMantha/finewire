@@ -16,6 +16,7 @@ import {
     type Component, type Setup,
   } from './index.ts';
   import { component } from './index.ts';
+  import { span } from './template.ts';
   
   // -- route context passed to every page ------------------------------------
   
@@ -267,7 +268,7 @@ import {
                 navigate,
               };
               current = runWithOwner(owner, () => comp(ctx));
-              current.nodes.forEach((n) => container.appendChild(n));
+              span(current.nodes).forEach((n) => container.appendChild(n));
             };
 
             const applyRedirect = (r: { redirect: string; replace?: boolean }) => {
@@ -287,7 +288,7 @@ import {
               current = runWithOwner(owner, () =>
                 comp({ params, query, path, name: def?.name ?? '', meta: def?.meta ?? {}, navigate }),
               );
-              current.nodes.forEach((n) => container.appendChild(n));
+              span(current.nodes).forEach((n) => container.appendChild(n));
             };
 
             // 1. guard — a route inside (auth)/ carries a resolved, single-mode

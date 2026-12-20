@@ -26,3 +26,29 @@ test('root-level content that was hidden does not come back on a list update', (
   ids.set([1]);
   expect(el.textContent).toBe('1');
 });
+
+test('a nested root component moves with all of its content', () => {
+  const el = setup();
+  const label = signal('a');
+  const ids = signal([1, 2]);
+  const Inner = component<{ id: number }>(({ id }) => html`${() => html`<b>${label}${id}</b>`}`);
+  const Row = component<{ id: number }>(({ id }) => html`${Inner({ id })}`);
+  mount(component(() => html`<div>${For(ids, (i) => i, (id) => Row({ id }))}</div>`)(), el);
+  label.set('x');
+  ids.set([2, 1]);
+  expect(el.textContent).toBe('x2x1');
+  ids.set([2]);
+  expect(el.textContent).toBe('x2');
+});
+
+test('a cached instance keeps updating while hidden', () => {
+  const el = setup();
+  const on = signal(true);
+  const n = signal(1);
+  const card = component(() => html`${() => n()}`)();
+  mount(component(() => html`<div>${() => (on() ? card : null)}</div>`)(), el);
+  on.set(false);
+  n.set(2);
+  on.set(true);
+  expect(el.textContent).toBe('2');
+});
