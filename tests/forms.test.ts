@@ -106,10 +106,11 @@ test('model rejects a read-only value', () => {
 test('createForm validates, submits once and resets', async () => {
   const sent: unknown[] = [];
   let finish!: () => void;
-  const form = createForm(
-    { name: '', age: 0, agree: false },
-    { name: (v) => !v && 'Name is required', age: (v) => !(v >= 18) && 'Must be 18 or over' },
-  );
+  const form = createForm({
+    name: { value: '', validators: [(c) => !!c.value || 'Name is required'] },
+    age: { value: 0, validators: [(c) => c.value >= 18 || 'Must be 18 or over'] },
+    agree: false,
+  });
   const el = show(component(() => html`<form onsubmit=${form.submit((v) => { sent.push(v); return new Promise<void>((r) => (finish = r)); })}>
     <input id="name" formControl=${form.fields.name} />
     <input id="age" type="number" formControl=${form.fields.age} />
@@ -144,4 +145,26 @@ test('model on other elements is left alone', () => {
   const el = show(component(() => html`<my-chart model=${data}></my-chart><p model="x"></p>`));
   expect((el.querySelector('my-chart') as unknown as { getAttribute(n: string): string }).getAttribute('model')).toBe('[object Object]');
   expect(el.querySelector('p')!.getAttribute('model')).toBe('x');
+});
+
+test('validators run in order; a bare false is invalid without a message', () => {
+  const form = createForm({
+    password: {
+      value: '',
+      validators: [(c) => c.value.length > 0, (c) => c.value.length >= 8 || 'Too short'],
+    },
+    confirm: { value: '', validators: [(c) => c.value === c.values.password || 'No match'] },
+  });
+  expect(form.errors()).toEqual({ password: '' });
+  expect(form.valid()).toBe(false);
+  expect(form.invalid('password')).toBe(false); // not submitted yet
+  void form.submit(() => {})();
+  expect(form.invalid('password')).toBe(true);
+  expect(form.error('password')).toBe('');
+  form.fields.password.set('abc');
+  expect(form.error('password')).toBe('Too short');
+  expect(form.error('confirm')).toBe('No match');
+  form.fields.password.set('abcdefgh');
+  form.fields.confirm.set('abcdefgh');
+  expect(form.valid()).toBe(true);
 });

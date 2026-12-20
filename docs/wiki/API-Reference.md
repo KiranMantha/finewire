@@ -30,7 +30,7 @@ Everything is imported from `finewirejs`.
 | `mount(instance, container)` | returns `{ dispose }` |
 | `For(list, keyOf, render)` | keyed list |
 | `Show(cond, render)` | conditional block |
-| `createForm(initial, validators?)` | form state, see [Forms](Forms) |
+| `createForm(fields)` | form state, see [Forms](Forms) |
 
 ## Routing
 
@@ -45,4 +45,4 @@ Everything is imported from `finewirejs`.
 
 ## Types
 
-`WritableSignal`, `ReadonlySignal`, `TemplateResult`, `Ctx`, `Setup`, `Component`, `ComponentType`, `AppHandle`, `Router`, `RouterOptions`, `Form`, `Validators`, `RouteDef`, `RouteContext`, `Page`, `PageModule`, `History`, `GuardLocation`, `GuardResult`.
+`WritableSignal`, `ReadonlySignal`, `TemplateResult`, `Ctx`, `Setup`, `Component`, `ComponentType`, `AppHandle`, `Router`, `RouterOptions`, `Form`, `FieldConfig`, `Validator`, `Control`, `RouteDef`, `RouteContext`, `Page`, `PageModule`, `History`, `GuardLocation`, `GuardResult`.

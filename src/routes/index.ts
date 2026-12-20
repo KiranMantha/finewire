@@ -42,10 +42,10 @@ var FilterBar = component(({ filter, counts }: { filter: WritableSignal<string>;
 });
 
 var AddForm = component(({ onAdd }: { onAdd: (title: string, tag: string) => void }) => {
-  const form = createForm(
-    { title: '', tag: 'general' },
-    { title: (v) => !v.trim() && 'Enter a task first' },
-  );
+  const form = createForm({
+    title: { value: '', validators: [(c) => !!c.value.trim() || 'Enter a task first'] },
+    tag: 'general',
+  });
   const add = ({ title, tag }: { title: string; tag: string }) => {
     onAdd(title.trim(), tag);
     form.reset(); // also hides the errors again

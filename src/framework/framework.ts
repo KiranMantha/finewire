@@ -58,4 +58,4 @@ export {
   type PageModule,
 } from './file-routes.ts';
 
-export { createForm, type Form, type Validators } from './forms.ts';
+export { createForm, type Form, type FieldConfig, type Validator, type Control } from './forms.ts';
