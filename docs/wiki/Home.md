@@ -11,6 +11,7 @@ The one rule: a `${}` hole is **live if you give it a function** and **fixed if 
 | [Templates and Reactivity](Templates-and-Reactivity) | holes, attributes, events |
 | [Components](Components) | props, lifecycle, lists, conditionals |
 | [Sharing State](Sharing-State) | services and data between unrelated components |
+| [Forms](Forms) | two-way binding, validation, submit |
 | [Routing](Routing) | file-based routes, params, navigation |
 | [Guards and Auth](Guards-and-Auth) | protected routes |
 | [Mental Model vs React](Mental-Model-vs-React) | for React developers |

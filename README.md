@@ -3,7 +3,7 @@
 **A tiny signals-based UI framework with fine-grained reactivity — no virtual DOM, no re-renders.**
 
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](./LICENSE)
-![size](https://img.shields.io/badge/core-~4.3KB%20gzip-brightgreen.svg)
+![size](https://img.shields.io/badge/core-~4.7KB%20gzip-brightgreen.svg)
 ![types](https://img.shields.io/badge/TypeScript-strict-blue.svg)
 
 ---
@@ -31,7 +31,7 @@ Clicking `+1` updates the `<p>` — it does **not** re-run `Counter`. The body e
 - **No re-renders.** The component function runs once. State changes patch nodes directly, so the whole class of "why is this re-rendering?" problems — and the hooks that exist to tame them — simply don't apply.
 - **Fine-grained by default.** Only the exact hole that reads a changed signal updates. The rest of the DOM is untouched.
 - **One rule, not a hook zoo.** A template hole is *live* if you give it a function, *frozen* if you give it a value. That single idea replaces the dependency-array apparatus.
-- **Tiny.** ~4.3KB gzipped core, ~6.1KB with the router.
+- **Tiny.** ~4.7KB gzipped core, ~6.5KB with the router.
 - **Standard HTML.** Tagged template literals — no JSX, no compile step, no directives polluting your markup.
 - **File-based routing** built in, with dynamic params, catch-alls, and folder-based auth guards.
 - **Strict TypeScript** throughout.
@@ -149,6 +149,7 @@ Full documentation is in the [Wiki](https://github.com/KiranMantha/finewire/wiki
 | [Templates and Reactivity](https://github.com/KiranMantha/finewire/wiki/Templates-and-Reactivity) | holes, attributes, events |
 | [Components](https://github.com/KiranMantha/finewire/wiki/Components) | props, lifecycle, lists, conditionals |
 | [Sharing State](https://github.com/KiranMantha/finewire/wiki/Sharing-State) | services and data between unrelated components |
+| [Forms](https://github.com/KiranMantha/finewire/wiki/Forms) | two-way binding, validation, submit |
 | [Routing](https://github.com/KiranMantha/finewire/wiki/Routing) | file conventions, params, navigation |
 | [Guards and Auth](https://github.com/KiranMantha/finewire/wiki/Guards-and-Auth) | protected routes, sync and async guards, roles |
 | [Mental Model vs React](https://github.com/KiranMantha/finewire/wiki/Mental-Model-vs-React) | what replaces hooks |
