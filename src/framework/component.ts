@@ -15,7 +15,7 @@
  */
 
 import { createRoot, onCleanup as coreOnCleanup, runWithOwner, getOwner } from './signals';
-import { instantiate, type TemplateResult } from './template';
+import { instantiate, span, type TemplateResult } from './template';
 
 // -- types ------------------------------------------------------------------
 
@@ -60,6 +60,7 @@ export function component<P = {}>(setup: Setup<P>): Component<P> {
 
     const { value, dispose } = createRoot(() => {
       owner = getOwner();                 // capture so lifecycle re-enters this scope
+      coreOnCleanup(() => (mounts.length = 0)); // disposed before mount: never run onMount
       const tpl = setup(p, ctx);          // ← runs ONCE, ever
       return instantiate(tpl);            // holes wire their own effects here
     });
@@ -117,13 +118,13 @@ export function For<T>(
         });
         cache.set(key, entry);
       }
-      out.push(...entry.nodes);
+      out.push(...span(entry.nodes));
     });
 
     for (const [key, entry] of cache) {
       if (!seen.has(key)) {
         entry.dispose?.();
-        entry.nodes.forEach((n) => (n as ChildNode).parentNode?.removeChild(n));
+        span(entry.nodes).forEach((n) => (n as ChildNode).parentNode?.removeChild(n));
         cache.delete(key);
       }
     }
@@ -146,7 +147,7 @@ export function Show(cond: () => unknown, render: () => TemplateResult | null): 
           return { nodes: value, dispose };
         });
       }
-      return cached.nodes;
+      return span(cached.nodes);
     }
     if (cached) { cached.dispose(); cached = null; }
     return [];
@@ -160,7 +161,7 @@ export interface AppHandle { dispose(): void; }
 /** Mount a component (from component) into a container element. */
 export function mount(componentInstance: ComponentType, container: Element): AppHandle {
   container.textContent = '';
-  componentInstance.nodes.forEach((n) => container.appendChild(n));
+  span(componentInstance.nodes).forEach((n) => container.appendChild(n));
   return {
     dispose() {
       componentInstance.dispose();

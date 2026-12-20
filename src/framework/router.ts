@@ -12,10 +12,11 @@
  */
 
 import {
-    signal, computed, effect, createRoot,
+    signal, computed, effect, createRoot, getOwner, runWithOwner, untracked,
     type Component, type Setup,
   } from './index.ts';
   import { component } from './index.ts';
+  import { span } from './template.ts';
   
   // -- route context passed to every page ------------------------------------
   
@@ -133,6 +134,14 @@ import {
     return routes.map(compile).sort((a, b) => b.score - a.score);
   }
   
+  const safeDecode = (s: string) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s; // malformed escape typed into the URL
+    }
+  };
+
   export function matchRoute(
     compiled: Compiled[],
     path: string,
@@ -141,7 +150,7 @@ import {
       const m = c.re.exec(path);
       if (!m) continue;
       const params: Record<string, string> = {};
-      c.names.forEach((n, i) => (params[n] = decodeURIComponent(m[i + 1] ?? '')));
+      c.names.forEach((n, i) => (params[n] = safeDecode(m[i + 1] ?? '')));
       return { def: c.def, params };
     }
     return null;
@@ -159,12 +168,18 @@ import {
   export function createBrowserHistory(): History {
     const listeners = new Set<() => void>();
     const notify = () => listeners.forEach((l) => l());
-    window.addEventListener('popstate', notify);
     return {
       current: () => location.pathname + location.search,
       push: (to) => { history.pushState(null, '', to); notify(); },
       replace: (to) => { history.replaceState(null, '', to); notify(); },
-      subscribe: (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
+      subscribe: (cb) => {
+        listeners.add(cb);
+        window.addEventListener('popstate', notify); // no-op if already added
+        return () => {
+          listeners.delete(cb);
+          if (!listeners.size) window.removeEventListener('popstate', notify);
+        };
+      },
     };
   }
   
@@ -214,10 +229,11 @@ import {
     const notFound = opts.notFound ? asComponent(opts.notFound) : null;
   
     const location = signal(history.current());
-    history.subscribe(() => location.set(history.current()));
+    const listen = () => history.subscribe(() => location.set(history.current()));
+    let unsubscribe: (() => void) | undefined = listen();
   
     const parsed = computed(() => {
-      const raw = location();
+      const raw = location().split('#')[0];
       const qIdx = raw.indexOf('?');
       const path = qIdx === -1 ? raw : raw.slice(0, qIdx);
       const search = qIdx === -1 ? '' : raw.slice(qIdx + 1);
@@ -238,21 +254,40 @@ import {
     const router: Router = {
       path, params, query, routeName, navigate,
       mount(container) {
+        unsubscribe ??= listen(); // mounted again after a dispose
+        location.set(history.current());
         let currentDef: RouteDef | null | undefined;
         let current: { nodes: Node[]; dispose(): void } | null = null;
+        let pending: { nodes: Node[]; dispose(): void } | null = null;
+        const clearPending = () => {
+          if (!pending) return;
+          pending.dispose();
+          pending = null;
+          container.textContent = '';
+        };
         // Bumped on every guard evaluation. An async guard captures the value it
         // saw; when its promise resolves, a mismatch means a newer navigation (or
         // auth change) superseded it → the stale result is dropped.
         let guardSeq = 0;
 
         const swap = createRoot(() => {
+          // Pages belong to the router, not to the effect that picks them.
+          const owner = getOwner();
           return effect(() => {
             const def = parsed().match?.def ?? null;
             const token = ++guardSeq; // this evaluation's identity
 
             // Render the matched route (no-op if the route file didn't change).
             const renderDef = () => {
-              if (def === currentDef) return;
+              clearPending();
+              if (def === currentDef) {
+                // parked behind the loading view: put it back
+                if (current && current.nodes[0]?.parentNode !== container) {
+                  container.textContent = '';
+                  span(current.nodes).forEach((n) => container.appendChild(n));
+                }
+                return;
+              }
               currentDef = def;
               current?.dispose();
               container.textContent = '';
@@ -264,8 +299,9 @@ import {
                 meta: def?.meta ?? {},
                 navigate,
               };
-              current = comp(ctx);
-              current.nodes.forEach((n) => container.appendChild(n));
+              // untracked: what a page reads in setup must not re-run the router
+              current = runWithOwner(owner, () => untracked(() => comp(ctx)));
+              span(current.nodes).forEach((n) => container.appendChild(n));
             };
 
             const applyRedirect = (r: { redirect: string; replace?: boolean }) => {
@@ -277,13 +313,23 @@ import {
             // Show the loading.ts pending view (async mode only), replacing the
             // current content until the guard resolves.
             const showPending = () => {
-              currentDef = null;                             // force a fresh render after resolve
-              current?.dispose();
+              clearPending();
+              if (current && def === currentDef) {
+                // same page, new params: keep it (and its state), just hide it
+                const parked = document.createDocumentFragment();
+                span(current.nodes).forEach((n) => parked.appendChild(n));
+              } else {
+                current?.dispose();
+                current = null;
+                currentDef = undefined;
+              }
               container.textContent = '';
               const comp = def?.loading ? asComponent(def.loading) : null;
               if (!comp) return;
-              current = comp({ params, query, path, name: def?.name ?? '', meta: def?.meta ?? {}, navigate });
-              current.nodes.forEach((n) => container.appendChild(n));
+              pending = runWithOwner(owner, () =>
+                untracked(() => comp({ params, query, path, name: def?.name ?? '', meta: def?.meta ?? {}, navigate })),
+              );
+              span(pending!.nodes).forEach((n) => container.appendChild(n));
             };
 
             // 1. guard — a route inside (auth)/ carries a resolved, single-mode
@@ -307,11 +353,23 @@ import {
               // Out-of-band: show loading.ts, await, and apply the verdict only
               // if this evaluation is still current (drop stale resolutions).
               showPending();
-              guard.run(to).then((resolved) => {
-                if (token !== guardSeq) return;              // superseded → drop
-                if (resolved === true) renderDef();
-                else applyRedirect(resolved);
-              });
+              guard.run(to).then(
+                (resolved) => {
+                  if (token !== guardSeq) return;            // superseded → drop
+                  if (resolved === true) renderDef();
+                  else applyRedirect(resolved);
+                },
+                (error) => {
+                  if (token !== guardSeq) return;
+                  // fail closed: drop the loading view, never show the page
+                  clearPending();
+                  current?.dispose();
+                  current = null;
+                  currentDef = undefined;
+                  container.textContent = '';
+                  console.error('[finewire] route guard failed', error);
+                },
+              );
               return; // the .then finishes the job
             }
 
@@ -348,8 +406,12 @@ import {
   
         return {
           dispose() {
+            guardSeq++; // a guard still in flight must not render
             unlisten?.();
+            unsubscribe?.();
+            unsubscribe = undefined;
             swap.dispose();
+            clearPending();
             current?.dispose();
             container.textContent = '';
           },

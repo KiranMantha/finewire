@@ -114,6 +114,12 @@ function compile(strings: TemplateStringsArray): Compiled {
         if (name[0] === '@') { kind = 'event'; clean = name.slice(1); }
         else if (name[0] === '.') { kind = 'prop'; clean = name.slice(1); }
         else if (name[0] === '?') { kind = 'bool'; clean = name.slice(1); }
+        // The HTML parser lowercases names; property and event names are
+        // case-sensitive, so read them back from the source.
+        if ((kind === 'prop' || kind === 'event') && holes.length) {
+          const written = /([^\s"'=<>\/]+)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]*)$/.exec(strings[holes[0]])?.[1];
+          if (written?.toLowerCase() === name) clean = written.slice(1);
+        }
         // NOTE: every dynamic attribute (incl. on*) is removed from the compiled
         // template below, so a marker can never survive as an inline handler.
 
@@ -212,11 +218,12 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
 }
 
 function fillChild(anchor: Comment, value: unknown) {
-  let current: Node[] = [];
+  // The hole's content is whatever sits between these two comments, so nested
+  // regions can change without anyone holding a stale node list.
+  const start = document.createComment('');
+  anchor.parentNode!.insertBefore(start, anchor);
 
-  const set = (v: unknown) => {
-    current = reconcile(anchor, current, normalize(v));
-  };
+  const set = (v: unknown) => reconcile(start, anchor, normalize(v));
 
   bind([value], () => resolve(value), set);
 }
@@ -229,7 +236,7 @@ function normalize(v: unknown): Node[] {
   // A component instance ({ nodes, dispose }) embedded directly: `${Card()}`.
   // Its owner is already parented to the enclosing component, so disposal
   // cascades — we only need its nodes here. Duck-typed to avoid a cyclic import.
-  if (isComponentInstance(v)) return v.nodes;
+  if (isComponentInstance(v)) return span(v.nodes);
   return [document.createTextNode(String(v))];
 }
 
@@ -237,18 +244,49 @@ const isComponentInstance = (v: unknown): v is { nodes: Node[] } =>
   !!v && typeof v === 'object' && Array.isArray((v as { nodes?: unknown }).nodes)
     && typeof (v as { dispose?: unknown }).dispose === 'function';
 
+/**
+ * Every node from the first to the last of `nodes`. A template's first and last
+ * nodes never change, but dynamic content between them does.
+ */
+export function span(nodes: Node[]): Node[] {
+  const first = nodes[0];
+  const last = nodes[nodes.length - 1];
+  if (first === last || !first.parentNode || first.parentNode !== last.parentNode) return nodes;
+  const out: Node[] = [];
+  for (let n: Node | null = first; n && n !== last; n = n.nextSibling) out.push(n);
+  out.push(last);
+  return out;
+}
+
 // Keyed-ish reconcile: reuse nodes by referential identity, order before anchor.
-function reconcile(anchor: Comment, oldNodes: Node[], newNodes: Node[]): Node[] {
+function reconcile(start: Comment, anchor: Comment, newNodes: Node[]): void {
   const parent = anchor.parentNode!;
-  const newSet = new Set(newNodes);
-  for (const n of oldNodes) if (!newSet.has(n) && n.parentNode === parent) parent.removeChild(n);
-  for (const n of newNodes) parent.insertBefore(n, anchor); // insertBefore moves existing nodes
-  return newNodes;
+  const keep = new Set(newNodes);
+  // Removed nodes go to a fragment, not nowhere: a cached instance stays whole
+  // and its holes keep a parent to update into.
+  const removed = document.createDocumentFragment();
+  for (let n = start.nextSibling!; n !== anchor; ) {
+    const next = n.nextSibling!;
+    if (!keep.has(n)) removed.appendChild(n);
+    n = next;
+  }
+  // Back to front, touching only nodes that are out of place.
+  const focused = document.activeElement as HTMLElement | null;
+  let ref: Node = anchor;
+  for (let i = newNodes.length - 1; i >= 0; i--) {
+    const n = newNodes[i];
+    if (n.parentNode !== parent || n.nextSibling !== ref) parent.insertBefore(n, ref);
+    ref = n;
+  }
+  // moving a node blurs it
+  if (focused?.isConnected && document.activeElement !== focused) focused.focus();
 }
 
 export function instantiate(result: TemplateResult): Node[] {
   const { content, attrDefs, childDefs } = compile(result._strings);
-  const frag = content.cloneNode(true) as DocumentFragment;
+  // importNode, not cloneNode: holes are filled right away, so custom elements
+  // must already belong to the live document.
+  const frag = document.importNode(content, true);
   const nodes = flatIndex(frag);
 
   for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
@@ -259,5 +297,5 @@ export function instantiate(result: TemplateResult): Node[] {
 
 export function render(result: TemplateResult, container: Element): void {
   container.textContent = '';
-  for (const n of instantiate(result)) container.appendChild(n);
+  for (const n of span(instantiate(result))) container.appendChild(n);
 }

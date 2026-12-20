@@ -25,6 +25,7 @@ let activeConsumer: ReactiveNode | null = null;
 
 let batchDepth = 0;
 let flushQueued = false;
+let flushing = false;
 const scheduled = new Set<EffectNode>();
 
 abstract class ReactiveNode {
@@ -181,6 +182,13 @@ class ComputedNode<T> extends ReactiveNode {
     this.state = State.Dirty;
   }
 
+  /** The owning scope is gone: stop being held by our producers. */
+  release(): void {
+    if (this.consumers.size > 0) return; // still read from outside the scope
+    this.unlink();
+    this.state = State.Dirty; // a later read recomputes and re-subscribes
+  }
+
   protected recompute(): void {
     let next: T | typeof ERRORED;
     try {
@@ -219,6 +227,7 @@ export function computed<T>(
   const node = new ComputedNode(fn, opts.equal ?? defaultEqual);
   const out = (() => node.get()) as ReadonlySignal<T>;
   (out as any).__isSignal = true;
+  onCleanup(() => node.release());
   out.peek = () => untracked(() => node.get());
   return out;
 }
@@ -231,13 +240,18 @@ export type CleanupFn = () => void;
 export type EffectFn = (onCleanup: (fn: CleanupFn) => void) => void;
 
 class EffectNode extends ReactiveNode {
-  private cleanup: CleanupFn | null = null;
   private destroyed = false;
+  /** Owns everything created during a run; emptied before the next one. */
+  private readonly scope: Owner;
+
+  private readonly parent = currentOwner?.effect;
 
   constructor(private readonly fn: EffectFn) {
     super();
+    this.scope = { cleanups: [], children: new Set(), effect: this };
     this.state = State.Dirty;
-    schedule(this);
+    // batch: writes made during this first pass wait until it has returned
+    batch(() => this.run());
   }
 
   protected onDirty(): void {
@@ -245,26 +259,25 @@ class EffectNode extends ReactiveNode {
   }
 
   protected recompute(): void {
-    this.runCleanup();
     this.state = State.Clean;
-    this.runInContext(() => this.fn((c) => (this.cleanup = c)));
+    disposeOwner(this.scope);
+    runWithOwner(this.scope, () =>
+      this.runInContext(() => this.fn((c) => this.scope.cleanups.push(c)))
+    );
+    if (this.destroyed) this.destroy(); // destroyed itself mid-run
   }
 
   run(): void {
+    // An enclosing effect goes first: its re-run may dispose this one.
+    this.parent?.run();
     if (this.destroyed) return;
     this.updateIfNecessary(); // may decide nothing actually changed → no run
-  }
-
-  private runCleanup(): void {
-    const c = this.cleanup;
-    this.cleanup = null;
-    c?.();
   }
 
   destroy(): void {
     this.destroyed = true;
     scheduled.delete(this);
-    this.runCleanup();
+    disposeOwner(this.scope);
     this.unlink();
   }
 }
@@ -274,9 +287,16 @@ export interface EffectRef {
 }
 
 export function effect(fn: EffectFn): EffectRef {
+  const owner = currentOwner;
   const node = new EffectNode(fn);
-  const ref = { destroy: () => node.destroy() };
-  currentOwner?.cleanups.push(ref.destroy); // torn down when the owner disposes
+  const ref = {
+    destroy: () => {
+      const i = owner ? owner.cleanups.indexOf(ref.destroy) : -1;
+      if (i !== -1) owner!.cleanups.splice(i, 1);
+      node.destroy();
+    },
+  };
+  owner?.cleanups.push(ref.destroy); // torn down when the owner disposes
   return ref;
 }
 
@@ -290,7 +310,10 @@ export function effect(fn: EffectFn): EffectRef {
 
 interface Owner {
   cleanups: Array<() => void>;
-  children: Owner[];
+  children: Set<Owner>;
+  parent?: Owner;
+  /** nearest enclosing effect */
+  effect?: EffectNode;
 }
 
 let currentOwner: Owner | null = null;
@@ -300,9 +323,14 @@ export function createRoot<T>(fn: (dispose: () => void) => T): {
   value: T;
   dispose: () => void;
 } {
-  const owner: Owner = { cleanups: [], children: [] };
-  currentOwner?.children.push(owner);
-  const dispose = () => disposeOwner(owner);
+  const owner: Owner = {
+    cleanups: [], children: new Set(), parent: currentOwner ?? undefined, effect: currentOwner?.effect,
+  };
+  currentOwner?.children.add(owner);
+  const dispose = () => {
+    owner.parent?.children.delete(owner);
+    disposeOwner(owner);
+  };
   const prev = currentOwner;
   currentOwner = owner;
   try {
@@ -313,10 +341,14 @@ export function createRoot<T>(fn: (dispose: () => void) => T): {
 }
 
 function disposeOwner(o: Owner): void {
-  for (const c of o.children) disposeOwner(c);
-  o.children.length = 0;
-  for (let i = o.cleanups.length - 1; i >= 0; i--) o.cleanups[i]();
-  o.cleanups.length = 0;
+  const { children, cleanups } = o;
+  o.children = new Set();
+  o.cleanups = [];
+  // untracked: a cleanup's reads must not subscribe whoever triggered disposal
+  untracked(() => {
+    for (const c of children) disposeOwner(c);
+    for (let i = cleanups.length - 1; i >= 0; i--) cleanups[i]();
+  });
 }
 
 /** Register a callback to run when the current owner disposes. */
@@ -354,14 +386,31 @@ function schedule(node: EffectNode): void {
 }
 
 function flush(): void {
-  if (batchDepth > 0) return;
+  if (batchDepth > 0 || flushing) return; // the running flush picks up new work
+  flushing = true;
+  const errors: unknown[] = [];
   let guard = 0;
   while (scheduled.size > 0) {
-    if (++guard > 1000) throw new Error('effect loop: too many flush passes');
+    if (++guard > 1000) {
+      // drop the runaway work, but leave those effects able to be scheduled again
+      for (const e of scheduled) e.state = State.Clean;
+      scheduled.clear();
+      errors.push(new Error('effect loop: too many flush passes'));
+      break;
+    }
     const batch = [...scheduled];
     scheduled.clear();
-    for (const e of batch) e.run();
+    for (const e of batch) {
+      try {
+        e.run();
+      } catch (err) {
+        errors.push(err);
+      }
+    }
   }
+  flushing = false;
+  if (errors.length === 1) throw errors[0];
+  if (errors.length > 1) throw new AggregateError(errors, 'several effects threw');
 }
 
 /** Run `fn`, deferring all effects until it returns. */
