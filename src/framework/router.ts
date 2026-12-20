@@ -12,7 +12,7 @@
  */
 
 import {
-    signal, computed, effect, createRoot, getOwner, runWithOwner,
+    signal, computed, effect, createRoot, getOwner, runWithOwner, untracked,
     type Component, type Setup,
   } from './index.ts';
   import { component } from './index.ts';
@@ -249,6 +249,13 @@ import {
       mount(container) {
         let currentDef: RouteDef | null | undefined;
         let current: { nodes: Node[]; dispose(): void } | null = null;
+        let pending: { nodes: Node[]; dispose(): void } | null = null;
+        const clearPending = () => {
+          if (!pending) return;
+          pending.dispose();
+          pending = null;
+          container.textContent = '';
+        };
         // Bumped on every guard evaluation. An async guard captures the value it
         // saw; when its promise resolves, a mismatch means a newer navigation (or
         // auth change) superseded it → the stale result is dropped.
@@ -263,7 +270,15 @@ import {
 
             // Render the matched route (no-op if the route file didn't change).
             const renderDef = () => {
-              if (def === currentDef) return;
+              clearPending();
+              if (def === currentDef) {
+                // parked behind the loading view: put it back
+                if (current && current.nodes[0]?.parentNode !== container) {
+                  container.textContent = '';
+                  span(current.nodes).forEach((n) => container.appendChild(n));
+                }
+                return;
+              }
               currentDef = def;
               current?.dispose();
               container.textContent = '';
@@ -275,7 +290,8 @@ import {
                 meta: def?.meta ?? {},
                 navigate,
               };
-              current = runWithOwner(owner, () => comp(ctx));
+              // untracked: what a page reads in setup must not re-run the router
+              current = runWithOwner(owner, () => untracked(() => comp(ctx)));
               span(current.nodes).forEach((n) => container.appendChild(n));
             };
 
@@ -288,15 +304,23 @@ import {
             // Show the loading.ts pending view (async mode only), replacing the
             // current content until the guard resolves.
             const showPending = () => {
-              currentDef = null;                             // force a fresh render after resolve
-              current?.dispose();
+              clearPending();
+              if (current && def === currentDef) {
+                // same page, new params: keep it (and its state), just hide it
+                const parked = document.createDocumentFragment();
+                span(current.nodes).forEach((n) => parked.appendChild(n));
+              } else {
+                current?.dispose();
+                current = null;
+                currentDef = undefined;
+              }
               container.textContent = '';
               const comp = def?.loading ? asComponent(def.loading) : null;
               if (!comp) return;
-              current = runWithOwner(owner, () =>
-                comp({ params, query, path, name: def?.name ?? '', meta: def?.meta ?? {}, navigate }),
+              pending = runWithOwner(owner, () =>
+                untracked(() => comp({ params, query, path, name: def?.name ?? '', meta: def?.meta ?? {}, navigate })),
               );
-              span(current.nodes).forEach((n) => container.appendChild(n));
+              span(pending!.nodes).forEach((n) => container.appendChild(n));
             };
 
             // 1. guard — a route inside (auth)/ carries a resolved, single-mode
@@ -329,8 +353,10 @@ import {
                 (error) => {
                   if (token !== guardSeq) return;
                   // fail closed: drop the loading view, never show the page
+                  clearPending();
                   current?.dispose();
                   current = null;
+                  currentDef = undefined;
                   container.textContent = '';
                   console.error('[finewire] route guard failed', error);
                 },
@@ -371,8 +397,10 @@ import {
   
         return {
           dispose() {
+            guardSeq++; // a guard still in flight must not render
             unlisten?.();
             swap.dispose();
+            clearPending();
             current?.dispose();
             container.textContent = '';
           },

@@ -32,3 +32,18 @@ test('a rejected async guard leaves the loading view and reports the error', asy
   expect(log).toHaveBeenCalled();
   log.mockRestore();
 });
+
+test('an async-guarded page is not remounted when only params change', async () => {
+  let mounts = 0;
+  const { el, router } = start(user({
+    page: (ctx) => { mounts++; return page(ctx, undefined as never); },
+    guard: { mode: 'async', run: async () => true },
+    loading: () => html`<i>loading</i>`,
+  }), '/u/1');
+  await tick();
+  router.navigate('/u/2');
+  expect(el.textContent).toBe('loading');
+  await tick();
+  expect(el.textContent).toBe('2');
+  expect(mounts).toBe(1);
+});
