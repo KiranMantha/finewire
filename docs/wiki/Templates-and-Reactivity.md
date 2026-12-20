@@ -43,7 +43,7 @@ const Field = component(() => {
 | `name=${x}` | sets the property if the element has one, otherwise the attribute. `false` or `null` removes the attribute |
 | `?name=${x}` | adds or removes an empty attribute |
 | `.name=${x}` | always sets the property; case is preserved |
-| `:model=${signal}` | two-way binding, see [Forms](Forms) |
+| `model=${signal}`, `formControl=${field}` | two-way binding on form controls, see [Forms](Forms) |
 
 ## Events
 

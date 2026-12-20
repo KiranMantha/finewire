@@ -1,5 +1,5 @@
 /**
- * finewire/forms — signal-driven form state on top of `:model`.
+ * finewire/forms — signal-driven form state on top of two-way binding.
  */
 
 import { batch, computed, signal, type ReadonlySignal, type WritableSignal } from './signals.ts';
@@ -10,7 +10,7 @@ export type Validators<T> = {
 };
 
 export interface Form<T> {
-  /** One writable signal per field, ready for `:model`. */
+  /** One writable signal per field, ready for `formControl`. */
   fields: { [K in keyof T]: WritableSignal<T[K]> };
   values: ReadonlySignal<T>;
   /** Every current error, whether or not it should be shown yet. */
