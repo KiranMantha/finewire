@@ -232,3 +232,9 @@ test('field array rows bind to controls, and nest', () => {
   nested.fields.teams.rows()[0].fields.members.rows()[0].fields.name.set('Ada');
   expect(nested.valid()).toBe(true);
 });
+
+test('the row definition decides the row type', () => {
+  const form = createForm({ lines: fieldArray({ id: '', included: true }, { value: [{ id: 'a' }] }) });
+  const included: boolean = form.values().lines[0].included;
+  expect(included).toBe(true);
+});

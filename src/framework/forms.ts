@@ -82,7 +82,8 @@ const isArray = (entry: unknown): entry is ArrayConfig<any> => arrays.has(entry 
  */
 export function fieldArray<R extends Record<string, unknown>>(
   row: Definition<R>,
-  options: { value?: Partial<Values<R>>[]; validators?: Validator<Values<R>[]>[] } = {},
+  // NoInfer: the row alone decides R, so a partial `value` cannot narrow it
+  options: { value?: Partial<Values<NoInfer<R>>>[]; validators?: Validator<Values<NoInfer<R>>[]>[] } = {},
 ): ArrayConfig<R> {
   const config: ArrayConfig<R> = { row, start: options.value ?? [], checks: options.validators ?? [] };
   arrays.add(config);
