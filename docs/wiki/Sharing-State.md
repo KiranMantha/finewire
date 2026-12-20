@@ -29,7 +29,7 @@ export const cart = {
 
 Any component can use it:
 
-```ts ignore
+```ts
 import { component, html } from 'finewirejs';
 import { cart } from './cart.service';
 

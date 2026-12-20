@@ -30,7 +30,7 @@ export const user = signal<{ roles: string[] } | null>(null);
 
 `src/routes/(auth)/guard.ts` (imports your own `../../auth`):
 
-```ts ignore
+```ts
 import type { GuardLocation, GuardResult } from 'finewirejs';
 import { user } from '../../auth';
 

@@ -17,7 +17,7 @@
  *   class=${fn}         -> reactive attribute
  *   ?disabled=${fn}     -> reactive boolean attribute
  *   .value=${fn}        -> reactive property
- *   @click=${handler}   -> event listener (NOT reactive)
+ *   onclick=${handler}  -> event listener (NOT reactive)
  *   model=${signal}     -> two-way binding on input, select and textarea
  *   formControl=${field} -> the same, for a createForm field
  */
@@ -64,7 +64,7 @@ export function keyed(k: unknown, result: TemplateResult): TemplateResult {
 // -- compile (once per call site, cached by strings identity) ---------------
 
 type AttrPart = {
-  kind: 'attr' | 'bool' | 'prop' | 'event' | 'auto' | 'model';
+  kind: 'attr' | 'bool' | 'prop' | 'auto' | 'model';
   el: Element;
   index: number;
   name: string;
@@ -116,7 +116,10 @@ function compile(strings: TemplateStringsArray): Compiled {
         // custom elements keep their own. (The parser lowercases formControl.)
         const binding = (name === 'model' || name === 'formcontrol') &&
           value.includes(M0) && /^(input|select|textarea)$/i.test(el.tagName);
-        const special = name[0] === '@' || name[0] === '.' || name[0] === '?';
+        if (name[0] === '@' && value.includes(M0)) {
+          throw new SyntaxError(`[finewire] ${name} is not supported; use on${name.slice(1)}`);
+        }
+        const special = name[0] === '.' || name[0] === '?';
         if (!special && !value.includes(M0)) continue;
 
         const holes: number[] = [];
@@ -127,12 +130,11 @@ function compile(strings: TemplateStringsArray): Compiled {
         let kind: AttrPart['kind'] = 'auto';
         let clean = name;
         if (binding) { kind = 'model'; }
-        else if (name[0] === '@') { kind = 'event'; clean = name.slice(1); }
         else if (name[0] === '.') { kind = 'prop'; clean = name.slice(1); }
         else if (name[0] === '?') { kind = 'bool'; clean = name.slice(1); }
-        // The HTML parser lowercases names; property and event names are
-        // case-sensitive, so read them back from the source.
-        if ((kind === 'prop' || kind === 'event') && holes.length) {
+        // The HTML parser lowercases names; property names are case-sensitive,
+        // so read them back from the source.
+        if (kind === 'prop' && holes.length) {
           const written = /([^\s"'=<>\/]+)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]*)$/.exec(strings[holes[0]])?.[1];
           if (written?.toLowerCase() === name) clean = written.slice(1);
         }
@@ -212,12 +214,6 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
     }
     return template.replace(markerRe, (_, h) => String(resolve(values[Number(h)])));
   };
-
-  // ---- explicit event syntax: @click ----
-  if (kind === 'event') {
-    el.addEventListener(name, values[holes[0]] as EventListener);
-    return;
-  }
 
   if (kind === 'model') {
     bindModel(el as HTMLInputElement, values[holes[0]], name);

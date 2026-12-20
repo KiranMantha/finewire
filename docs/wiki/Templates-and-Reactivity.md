@@ -47,17 +47,20 @@ const Field = component(() => {
 
 ## Events
 
+Use the standard `on*` attributes.
+
 ```ts
 import { component, html } from 'finewirejs';
 
 const Buttons = component(() => html`
-  <button onclick=${(e: MouseEvent) => console.log(e.clientX)}>native name</button>
-  <button @click=${() => console.log('clicked')}>@ syntax</button>
-  <div @itemSelected=${(e: Event) => console.log((e as CustomEvent).detail)}></div>
+  <button onclick=${(e: MouseEvent) => console.log(e.clientX)}>click me</button>
+  <input onkeydown=${(e: KeyboardEvent) => console.log(e.key)} />
 `);
 ```
 
-A function in an `on*` or `@` position is a listener. It is never treated as a live value. Use `@name` for custom events and capital letters.
+A function in an `on*` position is a listener. It is never treated as a live value.
+
+The HTML parser lowercases attribute names, so `onitemSelected` listens for `itemselected`. Give your own events lowercase names.
 
 ## What a hole can produce
 
