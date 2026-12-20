@@ -170,7 +170,12 @@ import {
     const notify = () => listeners.forEach((l) => l());
     return {
       current: () => location.pathname + location.search,
-      push: (to) => { history.pushState(null, '', to); notify(); },
+      push: (to) => {
+        // like the browser: going to the current URL adds no Back entry
+        const same = new URL(to, window.location.href).href === window.location.href;
+        same ? history.replaceState(null, '', to) : history.pushState(null, '', to);
+        notify();
+      },
       replace: (to) => { history.replaceState(null, '', to); notify(); },
       subscribe: (cb) => {
         listeners.add(cb);
