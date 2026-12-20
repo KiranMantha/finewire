@@ -60,6 +60,7 @@ export function component<P = {}>(setup: Setup<P>): Component<P> {
 
     const { value, dispose } = createRoot(() => {
       owner = getOwner();                 // capture so lifecycle re-enters this scope
+      coreOnCleanup(() => (mounts.length = 0)); // disposed before mount: never run onMount
       const tpl = setup(p, ctx);          // ← runs ONCE, ever
       return instantiate(tpl);            // holes wire their own effects here
     });

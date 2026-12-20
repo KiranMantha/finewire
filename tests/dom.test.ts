@@ -75,3 +75,13 @@ test('property and event names keep their case', () => {
   expect(p.innerHTML).toBe('<i>x</i>');
   expect(heard).toBe(1);
 });
+
+test('onMount does not run for a component disposed before it mounted', async () => {
+  let ran = false;
+  component((_, { onMount }) => {
+    onMount(() => { ran = true; });
+    return html`<p></p>`;
+  })().dispose();
+  await Promise.resolve();
+  expect(ran).toBe(false);
+});
