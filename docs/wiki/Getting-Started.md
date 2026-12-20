@@ -5,7 +5,7 @@
 One command creates a project with routing, a component, a service, a form and a protected page:
 
 ```bash
-npm create finewirejs my-app
+npm create finewire my-app
 cd my-app
 npm install
 npm run dev
@@ -16,7 +16,7 @@ npm run dev
 ```bash
 npm create vite@latest my-app -- --template vanilla-ts
 cd my-app
-npm install finewirejs
+npm install finewire
 ```
 
 Vite isn't required for signals, templates or components. The file-based routing setup uses Vite's `import.meta.glob`.
@@ -33,7 +33,7 @@ Vite isn't required for signals, templates or components. The file-based routing
 `src/main.ts`:
 
 ```ts
-import { component, computed, html, mount, signal } from 'finewirejs';
+import { component, computed, html, mount, signal } from 'finewire';
 
 const Counter = component(() => {
   const count = signal(0);
@@ -59,7 +59,7 @@ npm run dev
 Templates are checked for malformed markup the first time each one is used. Turn that off in production:
 
 ```ts
-import { setDev } from 'finewirejs';
+import { setDev } from 'finewire';
 
 setDev(import.meta.env.DEV);
 ```

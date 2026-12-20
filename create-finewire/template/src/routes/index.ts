@@ -1,4 +1,4 @@
-import { html } from 'finewirejs';
+import { html } from 'finewire';
 import { Counter } from '../components/counter';
 
 export default () => html`

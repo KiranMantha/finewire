@@ -1,4 +1,4 @@
-import type { GuardLocation, GuardResult } from 'finewirejs';
+import type { GuardLocation, GuardResult } from 'finewire';
 import { auth } from '../../services/auth';
 
 // Runs for every page in (auth)/, and again when the user changes.

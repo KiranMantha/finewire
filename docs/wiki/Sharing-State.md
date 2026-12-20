@@ -13,7 +13,7 @@ How do two components that aren't parent and child share data? Put the signals i
 `src/cart.service.ts`:
 
 ```ts
-import { computed, signal } from 'finewirejs';
+import { computed, signal } from 'finewire';
 
 type Item = { name: string; price: number };
 
@@ -30,7 +30,7 @@ export const cart = {
 Any component can use it:
 
 ```ts
-import { component, html } from 'finewirejs';
+import { component, html } from 'finewire';
 import { cart } from './cart.service';
 
 export const AddButton = component(
@@ -49,7 +49,7 @@ Keep the writable signal private and export a read-only view plus functions. The
 Export a factory when each part of the page needs its own copy.
 
 ```ts
-import { component, html, signal, type ReadonlySignal } from 'finewirejs';
+import { component, html, signal, type ReadonlySignal } from 'finewire';
 
 const createCounter = () => {
   const count = signal(0);
@@ -77,7 +77,7 @@ A deeply nested child needs the instance passed through each level.
 A module lives as long as the app, so an `effect` at module level runs until the page closes. That suits things like persistence:
 
 ```ts
-import { effect, signal } from 'finewirejs';
+import { effect, signal } from 'finewire';
 
 export const theme = signal(localStorage.getItem('theme') ?? 'light');
 
@@ -89,7 +89,7 @@ An effect or computed created by a factory *inside a component* is disposed with
 ## Loading data
 
 ```ts
-import { signal } from 'finewirejs';
+import { signal } from 'finewire';
 
 type User = { name: string };
 

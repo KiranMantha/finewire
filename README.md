@@ -13,7 +13,7 @@
 Finewire is a small framework for building single-page apps. A component's setup runs **once**; a state change patches only the specific DOM nodes that depend on it. There's no virtual DOM, no diffing, and no component re-execution — which means no `useMemo`, no `useCallback`, no dependency arrays, and nothing to memoize.
 
 ```ts
-import { signal, html, component, mount } from 'finewirejs';
+import { signal, html, component, mount } from 'finewire';
 
 const Counter = component(() => {
   const count = signal(0);
@@ -92,7 +92,7 @@ routes/
 
 ```ts
 // routes/users/[id].ts
-import { html, type RouteContext } from 'finewirejs';
+import { html, type RouteContext } from 'finewire';
 
 export default (ctx: RouteContext) => html`<h1>User ${() => ctx.params().id}</h1>`;
 ```
@@ -121,7 +121,7 @@ routes/
 
 ```ts
 // routes/(auth)/guard.ts (isLoggedIn and hasRole are yours)
-import type { GuardLocation } from 'finewirejs';
+import type { GuardLocation } from 'finewire';
 
 export default (to: GuardLocation) => {
   if (!isLoggedIn()) return { redirect: `/login?next=${to.path}` };
@@ -137,13 +137,13 @@ Guards run on every entry and are never cached. Sync guards also re-fire when th
 Create a new app:
 
 ```bash
-npm create finewirejs my-app
+npm create finewire my-app
 ```
 
 Or add Finewire to an existing project:
 
 ```bash
-npm install finewirejs
+npm install finewire
 ```
 
 Finewire ships as ES modules with TypeScript declarations.

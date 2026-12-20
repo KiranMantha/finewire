@@ -1,5 +1,5 @@
 {
-  "name": "finewirejs",
+  "name": "finewire",
   "version": "1.0.0",
   "description": "Fine-grained signals woven into the DOM — the template runs once, updates patch single nodes.",
   "type": "module",

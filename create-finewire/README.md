@@ -1,9 +1,9 @@
-# create-finewirejs
+# create-finewire
 
 Creates a new [Finewire](https://github.com/KiranMantha/finewire) app.
 
 ```bash
-npm create finewirejs my-app
+npm create finewire my-app
 cd my-app
 npm install
 npm run dev

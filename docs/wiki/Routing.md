@@ -17,7 +17,7 @@
 `src/main.ts`:
 
 ```ts
-import { buildRoutes, createRouter, getNotFound, type PageModule } from 'finewirejs';
+import { buildRoutes, createRouter, getNotFound, type PageModule } from 'finewire';
 
 const modules = import.meta.glob('./routes/**/*.ts', { eager: true }) as Record<string, PageModule>;
 
@@ -32,7 +32,7 @@ The default export is a setup function that receives the route context.
 `src/routes/users/[id].ts`:
 
 ```ts
-import { html, type RouteContext } from 'finewirejs';
+import { html, type RouteContext } from 'finewire';
 
 export default (ctx: RouteContext) => html`
   <h1>User ${() => ctx.params().id}</h1>
@@ -61,7 +61,7 @@ Plain `<a href="/...">` links are routed for you. These are left to the browser:
 ## Layout around pages
 
 ```ts
-import { component, createRouter, html, mount } from 'finewirejs';
+import { component, createRouter, html, mount } from 'finewire';
 
 const outlet = document.createElement('div');
 const Shell = component(() => html`<nav><a href="/">Home</a></nav>${outlet}`);
@@ -73,7 +73,7 @@ createRouter([]).mount(outlet);
 ## Without files
 
 ```ts
-import { createMemoryHistory, createRouter, html, type RouteContext } from 'finewirejs';
+import { createMemoryHistory, createRouter, html, type RouteContext } from 'finewire';
 
 const router = createRouter(
   [{ pattern: '/hello/:who', name: 'hello', page: (ctx: RouteContext) => html`<p>${() => ctx.params().who}</p>` }],

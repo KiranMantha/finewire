@@ -5,7 +5,7 @@
 A value you can read, write and subscribe to.
 
 ```ts
-import { signal } from 'finewirejs';
+import { signal } from 'finewire';
 
 const count = signal(0);
 count();                    // read (subscribes the running effect or computed)
@@ -18,7 +18,7 @@ const view = count.asReadonly();
 A write is ignored when the new value is identical (`Object.is`). So **replace** objects and arrays, don't mutate them:
 
 ```ts
-import { signal } from 'finewirejs';
+import { signal } from 'finewire';
 
 const todos = signal<string[]>([]);
 todos.update((list) => [...list, 'milk']); // updates
@@ -28,7 +28,7 @@ todos.peek().push('eggs');                 // nothing updates
 Pass `equal` to change the comparison:
 
 ```ts
-import { signal } from 'finewirejs';
+import { signal } from 'finewire';
 
 const point = signal({ x: 0 }, { equal: (a, b) => a.x === b.x });
 ```
@@ -38,7 +38,7 @@ const point = signal({ x: 0 }, { equal: (a, b) => a.x === b.x });
 A derived value. It is lazy, cached, and only notifies when its result changes.
 
 ```ts
-import { computed, signal } from 'finewirejs';
+import { computed, signal } from 'finewire';
 
 const price = signal(10);
 const qty = signal(2);
@@ -52,7 +52,7 @@ total(); // 20
 Runs immediately, then again whenever something it read changes. Use it for work outside the template: storage, timers, logging, third-party widgets.
 
 ```ts
-import { effect, signal } from 'finewirejs';
+import { effect, signal } from 'finewire';
 
 const delay = signal(1000);
 
@@ -70,7 +70,7 @@ Effects and computeds created inside an effect belong to that run and are dispos
 ## batch and untracked
 
 ```ts
-import { batch, effect, signal, untracked } from 'finewirejs';
+import { batch, effect, signal, untracked } from 'finewire';
 
 const first = signal('Ada');
 const last = signal('Lovelace');
@@ -92,7 +92,7 @@ batch(() => {
 Effects made in a component are disposed with it. Outside a component, use `createRoot`:
 
 ```ts
-import { createRoot, effect, onCleanup, signal } from 'finewirejs';
+import { createRoot, effect, onCleanup, signal } from 'finewire';
 
 const n = signal(0);
 

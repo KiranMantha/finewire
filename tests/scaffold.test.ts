@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vitest';
 
-const cli = join(process.cwd(), 'create-finewirejs/index.js');
+const cli = join(process.cwd(), 'create-finewire/index.js');
 const create = (cwd: string, ...args: string[]) =>
   execFileSync('node', [cli, ...args], { cwd, stdio: 'pipe' }).toString();
 const temp = () => mkdtempSync(join(tmpdir(), 'finewire-'));

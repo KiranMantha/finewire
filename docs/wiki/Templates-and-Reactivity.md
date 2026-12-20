@@ -3,7 +3,7 @@
 ## Live or fixed
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Demo = component(() => {
   const count = signal(0);
@@ -20,7 +20,7 @@ If something doesn't update, look for a missing `() =>`.
 ## Attributes and properties
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Field = component(() => {
   const text = signal('');
@@ -50,7 +50,7 @@ const Field = component(() => {
 Use the standard `on*` attributes.
 
 ```ts
-import { component, html } from 'finewirejs';
+import { component, html } from 'finewire';
 
 const Buttons = component(() => html`
   <button onclick=${(e: MouseEvent) => console.log(e.clientX)}>click me</button>
@@ -67,7 +67,7 @@ The HTML parser lowercases attribute names, so `onitemSelected` listens for `ite
 Text, numbers, DOM nodes, `html` templates, component instances, and arrays of these. `null`, `undefined`, `true` and `false` render nothing. Strings are inserted as text, so markup in them is not interpreted.
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Status = component(() => {
   const error = signal<string | null>(null);
@@ -78,7 +78,7 @@ const Status = component(() => {
 ## Rendering without a component
 
 ```ts
-import { html, render } from 'finewirejs';
+import { html, render } from 'finewire';
 
 render(html`<h1>Hello</h1>`, document.body);
 ```

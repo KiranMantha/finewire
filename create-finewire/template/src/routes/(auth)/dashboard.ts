@@ -1,4 +1,4 @@
-import { html } from 'finewirejs';
+import { html } from 'finewire';
 import { auth } from '../../services/auth';
 
 export default () => html`

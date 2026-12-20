@@ -1,4 +1,4 @@
-import { createForm, html, signal } from 'finewirejs';
+import { createForm, html, signal } from 'finewire';
 
 export default () => {
   const sent = signal('');
