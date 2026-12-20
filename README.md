@@ -148,6 +148,7 @@ Full documentation is in the [Wiki](https://github.com/KiranMantha/finewire/wiki
 | [Signals](https://github.com/KiranMantha/finewire/wiki/Signals) | `signal`, `computed`, `effect`, batching, cleanup |
 | [Templates and Reactivity](https://github.com/KiranMantha/finewire/wiki/Templates-and-Reactivity) | holes, attributes, events |
 | [Components](https://github.com/KiranMantha/finewire/wiki/Components) | props, lifecycle, lists, conditionals |
+| [Sharing State](https://github.com/KiranMantha/finewire/wiki/Sharing-State) | services and data between unrelated components |
 | [Routing](https://github.com/KiranMantha/finewire/wiki/Routing) | file conventions, params, navigation |
 | [Guards and Auth](https://github.com/KiranMantha/finewire/wiki/Guards-and-Auth) | protected routes, sync and async guards, roles |
 | [Mental Model vs React](https://github.com/KiranMantha/finewire/wiki/Mental-Model-vs-React) | what replaces hooks |
