@@ -96,7 +96,7 @@ export function For<T>(
   render: (item: T, index: number) => Renderable,
 ): () => Node[] {
   const owner = getOwner();               // captured during setup
-  const cache = new Map<unknown, { nodes: Node[]; dispose?: () => void }>();
+  const cache = new Map<unknown, { nodes: Node[]; dispose: () => void }>();
 
   return () => {
     const items = list() ?? [];
@@ -109,13 +109,16 @@ export function For<T>(
       let entry = cache.get(key);
       if (!entry) {
         // create inside the component's owner so app dispose cascades
-        entry = runWithOwner(owner, () => {
+        // a root per row, so effects made in render are disposed with the row
+        const { value, dispose } = runWithOwner(owner, () => createRoot(() => {
           const r = render(item, i);
-          if (isInstance(r)) return { nodes: r.nodes, dispose: r.dispose };
-          if (r instanceof Node) return { nodes: [r] };
-          const { value, dispose } = createRoot(() => instantiate(r as TemplateResult));
-          return { nodes: value, dispose };
-        });
+          if (isInstance(r)) {
+            coreOnCleanup(r.dispose);
+            return r.nodes;
+          }
+          return r instanceof Node ? [r] : instantiate(r);
+        }));
+        entry = { nodes: value, dispose };
         cache.set(key, entry);
       }
       out.push(...span(entry.nodes));
@@ -123,7 +126,7 @@ export function For<T>(
 
     for (const [key, entry] of cache) {
       if (!seen.has(key)) {
-        entry.dispose?.();
+        entry.dispose();
         span(entry.nodes).forEach((n) => (n as ChildNode).parentNode?.removeChild(n));
         cache.delete(key);
       }
@@ -140,12 +143,11 @@ export function Show(cond: () => unknown, render: () => TemplateResult | null): 
   return () => {
     if (cond()) {
       if (!cached) {
-        cached = runWithOwner(owner, () => {
+        const { value, dispose } = runWithOwner(owner, () => createRoot(() => {
           const tpl = render();
-          if (!tpl) return { nodes: [] as Node[], dispose: () => {} };
-          const { value, dispose } = createRoot(() => instantiate(tpl));
-          return { nodes: value, dispose };
-        });
+          return tpl ? instantiate(tpl) : [];
+        }));
+        cached = { nodes: value, dispose };
       }
       return span(cached.nodes);
     }

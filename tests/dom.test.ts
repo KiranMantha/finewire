@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { expect, test } from 'vitest';
 import { component, For, mount, Show } from '../src/framework/component';
-import { signal } from '../src/framework/signals';
+import { effect, signal } from '../src/framework/signals';
 import { html } from '../src/framework/template';
 
 const setup = () => document.body.appendChild(document.createElement('div'));
@@ -88,4 +88,20 @@ test('onMount does not run for a component disposed before it mounted', async ()
 
 test('the removed @ syntax is reported', () => {
   expect(() => mount(component(() => html`<button @click=${() => {}}></button>`)(), setup())).toThrow('use onclick');
+});
+
+test('effects made in a For or Show render stop when the content is removed', () => {
+  const el = setup();
+  const n = signal(0);
+  const ids = signal([1]);
+  const open = signal(true);
+  const runs = { row: 0, block: 0 };
+  mount(component(() => html`<div>
+    ${For(ids, (i) => i, () => { effect(() => { n(); runs.row++; }); return html`<p></p>`; })}
+    ${Show(open, () => { effect(() => { n(); runs.block++; }); return html`<p></p>`; })}
+  </div>`)(), el);
+  ids.set([]);
+  open.set(false);
+  n.set(1);
+  expect(runs).toEqual({ row: 1, block: 1 });
 });
