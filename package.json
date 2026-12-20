@@ -1,6 +1,6 @@
 {
   "name": "finewire",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Fine-grained signals woven into the DOM — the template runs once, updates patch single nodes.",
   "type": "module",
   "types": "./dist/index.d.ts",
