@@ -264,7 +264,16 @@ function reconcile(start: Comment, anchor: Comment, newNodes: Node[]): void {
     if (!keep.has(n)) removed.appendChild(n);
     n = next;
   }
-  for (const n of newNodes) parent.insertBefore(n, anchor); // insertBefore moves existing nodes
+  // Back to front, touching only nodes that are out of place.
+  const focused = document.activeElement as HTMLElement | null;
+  let ref: Node = anchor;
+  for (let i = newNodes.length - 1; i >= 0; i--) {
+    const n = newNodes[i];
+    if (n.parentNode !== parent || n.nextSibling !== ref) parent.insertBefore(n, ref);
+    ref = n;
+  }
+  // moving a node blurs it
+  if (focused?.isConnected && document.activeElement !== focused) focused.focus();
 }
 
 export function instantiate(result: TemplateResult): Node[] {

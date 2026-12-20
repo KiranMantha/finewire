@@ -52,3 +52,16 @@ test('a cached instance keeps updating while hidden', () => {
   on.set(true);
   expect(el.textContent).toBe('2');
 });
+
+test('a focused input keeps focus when the list changes', () => {
+  const el = setup();
+  const ids = signal([1, 2]);
+  mount(component(() => html`<div>${For(ids, (i) => i, (id) => html`<input id=${'i' + id}>`)}</div>`)(), el);
+  const input = el.querySelector<HTMLInputElement>('#i1')!;
+  input.focus();
+  ids.set([1, 2, 3]);
+  expect(document.activeElement).toBe(input);
+  ids.set([3, 2, 1]);
+  expect(document.activeElement).toBe(input);
+  expect([...el.querySelectorAll('input')].map((i) => i.id)).toEqual(['i3', 'i2', 'i1']);
+});
