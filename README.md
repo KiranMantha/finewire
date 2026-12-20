@@ -6,7 +6,7 @@
 ![size](https://img.shields.io/badge/core-~4.7KB%20gzip-brightgreen.svg)
 ![types](https://img.shields.io/badge/TypeScript-strict-blue.svg)
 
-**[Documentation](https://kiranmantha.github.io/finewire/)** · [Getting Started](https://kiranmantha.github.io/finewire/wiki/Getting-Started.html) · [API Reference](https://kiranmantha.github.io/finewire/wiki/API-Reference.html)
+**[Try it on StackBlitz](https://stackblitz.com/github/KiranMantha/finewire/tree/main/create-finewire/template?file=src/routes/index.ts)** · [Documentation](https://kiranmantha.github.io/finewire/) · [Getting Started](https://kiranmantha.github.io/finewire/wiki/Getting-Started.html) · [API Reference](https://kiranmantha.github.io/finewire/wiki/API-Reference.html)
 
 ---
 
