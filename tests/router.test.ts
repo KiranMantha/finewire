@@ -16,3 +16,7 @@ const tick = () => new Promise((r) => setTimeout(r));
 test('a #fragment does not affect matching', () => {
   expect(start(user(), '/u/1#top').el.textContent).toBe('1');
 });
+
+test('a malformed escape in the URL does not throw', () => {
+  expect(start(user(), '/u/%E0').el.textContent).toBe('%E0');
+});

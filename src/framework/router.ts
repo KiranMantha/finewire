@@ -134,6 +134,14 @@ import {
     return routes.map(compile).sort((a, b) => b.score - a.score);
   }
   
+  const safeDecode = (s: string) => {
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      return s; // malformed escape typed into the URL
+    }
+  };
+
   export function matchRoute(
     compiled: Compiled[],
     path: string,
@@ -142,7 +150,7 @@ import {
       const m = c.re.exec(path);
       if (!m) continue;
       const params: Record<string, string> = {};
-      c.names.forEach((n, i) => (params[n] = decodeURIComponent(m[i + 1] ?? '')));
+      c.names.forEach((n, i) => (params[n] = safeDecode(m[i + 1] ?? '')));
       return { def: c.def, params };
     }
     return null;
