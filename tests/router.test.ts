@@ -47,3 +47,15 @@ test('an async-guarded page is not remounted when only params change', async () 
   expect(el.textContent).toBe('2');
   expect(mounts).toBe(1);
 });
+
+test('dispose removes the popstate listener, and mount adds it back', () => {
+  const remove = vi.spyOn(window, 'removeEventListener');
+  const router = createRouter([user()], { history: createBrowserHistory() });
+  const el = document.createElement('div');
+  router.mount(el).dispose();
+  expect(remove.mock.calls.some(([type]) => type === 'popstate')).toBe(true);
+  history.pushState(null, '', '/u/7');
+  router.mount(el);
+  expect(el.textContent).toBe('7');
+  remove.mockRestore();
+});

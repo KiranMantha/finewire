@@ -168,12 +168,18 @@ import {
   export function createBrowserHistory(): History {
     const listeners = new Set<() => void>();
     const notify = () => listeners.forEach((l) => l());
-    window.addEventListener('popstate', notify);
     return {
       current: () => location.pathname + location.search,
       push: (to) => { history.pushState(null, '', to); notify(); },
       replace: (to) => { history.replaceState(null, '', to); notify(); },
-      subscribe: (cb) => { listeners.add(cb); return () => listeners.delete(cb); },
+      subscribe: (cb) => {
+        listeners.add(cb);
+        window.addEventListener('popstate', notify); // no-op if already added
+        return () => {
+          listeners.delete(cb);
+          if (!listeners.size) window.removeEventListener('popstate', notify);
+        };
+      },
     };
   }
   
@@ -223,7 +229,8 @@ import {
     const notFound = opts.notFound ? asComponent(opts.notFound) : null;
   
     const location = signal(history.current());
-    history.subscribe(() => location.set(history.current()));
+    const listen = () => history.subscribe(() => location.set(history.current()));
+    let unsubscribe: (() => void) | undefined = listen();
   
     const parsed = computed(() => {
       const raw = location().split('#')[0];
@@ -247,6 +254,8 @@ import {
     const router: Router = {
       path, params, query, routeName, navigate,
       mount(container) {
+        unsubscribe ??= listen(); // mounted again after a dispose
+        location.set(history.current());
         let currentDef: RouteDef | null | undefined;
         let current: { nodes: Node[]; dispose(): void } | null = null;
         let pending: { nodes: Node[]; dispose(): void } | null = null;
@@ -399,6 +408,8 @@ import {
           dispose() {
             guardSeq++; // a guard still in flight must not render
             unlisten?.();
+            unsubscribe?.();
+            unsubscribe = undefined;
             swap.dispose();
             clearPending();
             current?.dispose();
