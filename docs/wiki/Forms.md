@@ -189,21 +189,40 @@ const Upload = component(() => {
 
 ## createForm
 
-`createForm(initial, validators?)` creates one signal per field, plus validation and submit handling.
+`createForm(fields)` creates one signal per field, plus validation and submit handling. Write each field as its starting value:
+
+```ts
+import { createForm } from 'finewirejs';
+
+const form = createForm({ email: '' });
+```
+
+To validate a field, write it as `{ value, validators }`:
+
+```ts
+import { createForm } from 'finewirejs';
+
+const form = createForm({
+  email: {
+    value: '',
+    validators: [(control) => control.value.includes('@') || 'Enter a valid email'],
+  },
+  nickname: '', // no rules
+});
+```
+
+A sign-up form:
 
 ```ts
 import { component, createForm, html } from 'finewirejs';
 
 const Signup = component(() => {
-  const form = createForm(
-    { email: '', password: '', confirm: '', agree: false },
-    {
-      email: (v) => !v.includes('@') && 'Enter a valid email',
-      password: (v) => v.length < 8 && 'Use at least 8 characters',
-      confirm: (v, all) => v !== all.password && 'Passwords do not match',
-      agree: (v) => !v && 'You must accept the terms',
-    },
-  );
+  const form = createForm({
+    email: { value: '', validators: [(c) => c.value.includes('@') || 'Enter a valid email'] },
+    password: { value: '', validators: [(c) => c.value.length >= 8 || 'Use at least 8 characters'] },
+    confirm: { value: '', validators: [(c) => c.value === c.values.password || 'Passwords do not match'] },
+    agree: { value: false, validators: [(c) => c.value || 'You must accept the terms'] },
+  });
 
   const save = async ({ email, password }: { email: string; password: string }) => {
     await fetch('/api/signup', { method: 'POST', body: JSON.stringify({ email, password }) });
@@ -236,14 +255,15 @@ const Signup = component(() => {
 |---|---|
 | `fields.x` | writable signal for one field |
 | `values()` | all fields as one object |
-| `errors()` | current errors by field name, whether shown or not |
+| `errors()` | messages of the invalid fields, whether shown or not |
 | `error(name)` | the message to display: empty until the first submit attempt |
+| `invalid(name)` | true once a submit was attempted and the field is invalid |
 | `valid()` | true when there are no errors |
 | `submit(fn)` | an `onsubmit` listener |
 | `submitting()` | true while `fn` is running |
 | `reset()` | restore initial values and hide errors |
 
-The field names are fixed by `initial`. If you name the field types separately, use `type`, not `interface`:
+The field names are fixed by what you pass in. If you name the field types separately, use `type`, not `interface`:
 
 ```ts
 import { createForm } from 'finewirejs';
@@ -257,20 +277,48 @@ form.fields.role.set('admin');
 
 ## Validation
 
-A validator gets the field's value and all values. Return a message when invalid, or `false`, `''`, `null` or `undefined` when valid. It reruns as values change.
+A validator receives a `control`:
+
+| | |
+|---|---|
+| `control.value` | this field's value |
+| `control.values` | every field's value, for cross-field rules |
+
+It returns `true` when valid, `false` when invalid, or a string: invalid, with that message. Return real booleans: use `!!control.value`, not `control.value`.
+
+Validators rerun as values change.
 
 ### Several rules on one field
 
+They run in order, and the first failure wins.
+
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm, type Validator } from 'finewirejs';
 
-type Rule = (value: string) => string | false;
+const required: Validator<string> = (c) => !!c.value.trim() || 'Required';
+const minLength = (n: number): Validator<string> => (c) => c.value.length >= n || `At least ${n} characters`;
 
-const required: Rule = (v) => !v.trim() && 'Required';
-const minLength = (n: number): Rule => (v) => v.length < n && `At least ${n} characters`;
-const all = (...rules: Rule[]) => (v: string) => rules.map((rule) => rule(v)).find(Boolean);
+const form = createForm({
+  username: { value: '', validators: [required, minLength(3)] },
+});
+```
 
-const form = createForm({ username: '' }, { username: all(required, minLength(3)) });
+### A rule without a message
+
+Return `false` and use `invalid(name)` to style the field:
+
+```ts
+import { component, createForm, html } from 'finewirejs';
+
+const Code = component(() => {
+  const form = createForm({ code: { value: '', validators: [(c) => c.value.length === 6] } });
+  return html`
+    <form onsubmit=${form.submit(() => {})}>
+      <input formControl=${form.fields.code} class=${() => (form.invalid('code') ? 'error' : '')} />
+      <button>Verify</button>
+    </form>
+  `;
+});
 ```
 
 ### Numbers
@@ -278,23 +326,29 @@ const form = createForm({ username: '' }, { username: all(required, minLength(3)
 ```ts
 import { createForm } from 'finewirejs';
 
-const form = createForm(
-  { age: NaN },
-  { age: (v) => (Number.isNaN(v) ? 'Required' : v < 18 && 'You must be 18 or over') },
-);
+const form = createForm({
+  age: {
+    value: NaN,
+    validators: [
+      (c) => !Number.isNaN(c.value) || 'Required',
+      (c) => c.value >= 18 || 'You must be 18 or over',
+    ],
+  },
+});
 ```
-
-`NaN < 18` is false, so check for `NaN` first.
 
 ### A field that depends on another
 
 ```ts
 import { createForm } from 'finewirejs';
 
-const form = createForm(
-  { contact: 'email', phone: '' },
-  { phone: (v, all) => all.contact === 'phone' && !v && 'Enter a phone number' },
-);
+const form = createForm({
+  contact: 'email',
+  phone: {
+    value: '',
+    validators: [(c) => c.values.contact !== 'phone' || !!c.value || 'Enter a phone number'],
+  },
+});
 ```
 
 ### When errors appear
@@ -305,7 +359,9 @@ const form = createForm(
 import { component, createForm, html, signal } from 'finewirejs';
 
 const Email = component(() => {
-  const form = createForm({ email: '' }, { email: (v) => !v.includes('@') && 'Enter a valid email' });
+  const form = createForm({
+    email: { value: '', validators: [(c) => c.value.includes('@') || 'Enter a valid email'] },
+  });
   const touched = signal(false);
   const message = () => form.error('email') || (touched() ? (form.errors().email ?? '') : '');
 
@@ -396,7 +452,10 @@ import { component, createForm, html, Show, signal } from 'finewirejs';
 type User = { name: string; email: string };
 
 const EditForm = component<{ user: User }>(({ user }) => {
-  const form = createForm(user);
+  const form = createForm({
+    name: { value: user.name, validators: [(c) => !!c.value || 'Required'] },
+    email: user.email,
+  });
   return html`
     <form onsubmit=${form.submit((values) => console.log(values))}>
       <input formControl=${form.fields.name} />
@@ -451,7 +510,7 @@ const TextField = component<{ label: string; model: WritableSignal<string>; erro
 );
 
 const Contact = component(() => {
-  const form = createForm({ name: '' }, { name: (v) => !v && 'Required' });
+  const form = createForm({ name: { value: '', validators: [(c) => !!c.value || 'Required'] } });
   return html`
     <form onsubmit=${form.submit(() => {})}>
       ${TextField({ label: 'Name', model: form.fields.name, error: () => form.error('name') })}
@@ -531,7 +590,9 @@ A module-level form is shared and keeps its values until you call `reset()`. See
 import { component, createForm, html } from 'finewirejs';
 
 const Accessible = component(() => {
-  const form = createForm({ email: '' }, { email: (v) => !v.includes('@') && 'Enter a valid email' });
+  const form = createForm({
+    email: { value: '', validators: [(c) => c.value.includes('@') || 'Enter a valid email'] },
+  });
   return html`
     <form onsubmit=${form.submit(() => {})} novalidate>
       <label for="email">Email</label>
@@ -556,7 +617,7 @@ Field signals can be set directly, so validation needs no DOM:
 ```ts
 import { createForm } from 'finewirejs';
 
-const form = createForm({ age: 10 }, { age: (v) => v < 18 && 'Too young' });
+const form = createForm({ age: { value: 10, validators: [(c) => c.value >= 18 || 'Too young'] } });
 console.assert(!form.valid());
 form.fields.age.set(20);
 console.assert(form.valid());
