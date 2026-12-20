@@ -6,6 +6,8 @@
 ![size](https://img.shields.io/badge/core-~4.7KB%20gzip-brightgreen.svg)
 ![types](https://img.shields.io/badge/TypeScript-strict-blue.svg)
 
+**[Documentation (Wiki)](https://github.com/KiranMantha/finewire/wiki)** · [Getting Started](https://github.com/KiranMantha/finewire/wiki/Getting-Started) · [API Reference](https://github.com/KiranMantha/finewire/wiki/API-Reference)
+
 ---
 
 Finewire is a small framework for building single-page apps. A component's setup runs **once**; a state change patches only the specific DOM nodes that depend on it. There's no virtual DOM, no diffing, and no component re-execution — which means no `useMemo`, no `useCallback`, no dependency arrays, and nothing to memoize.
