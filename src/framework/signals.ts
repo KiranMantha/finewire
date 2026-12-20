@@ -301,6 +301,7 @@ export function effect(fn: EffectFn): EffectRef {
 interface Owner {
   cleanups: Array<() => void>;
   children: Set<Owner>;
+  parent?: Owner;
   /** nearest enclosing effect */
   effect?: EffectNode;
 }
@@ -312,9 +313,14 @@ export function createRoot<T>(fn: (dispose: () => void) => T): {
   value: T;
   dispose: () => void;
 } {
-  const owner: Owner = { cleanups: [], children: new Set(), effect: currentOwner?.effect };
+  const owner: Owner = {
+    cleanups: [], children: new Set(), parent: currentOwner ?? undefined, effect: currentOwner?.effect,
+  };
   currentOwner?.children.add(owner);
-  const dispose = () => disposeOwner(owner);
+  const dispose = () => {
+    owner.parent?.children.delete(owner);
+    disposeOwner(owner);
+  };
   const prev = currentOwner;
   currentOwner = owner;
   try {

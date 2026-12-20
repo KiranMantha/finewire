@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { expect, test } from 'vitest';
-import { computed, createRoot, effect, flushSync, onCleanup, signal } from '../src/framework/signals';
+import { computed, createRoot, effect, flushSync, getOwner, onCleanup, signal } from '../src/framework/signals';
 import { createMemoryHistory, createRouter } from '../src/framework/router';
 import { html } from '../src/framework/template';
 
@@ -56,4 +56,12 @@ test('a page stays reactive when only its params change', async () => {
   count.set(5);
   expect(el.textContent).toBe('2:5');
   app.dispose();
+});
+
+test('a disposed scope is released by its parent', () => {
+  createRoot(() => {
+    const parent = getOwner() as { children: Set<unknown> };
+    createRoot((dispose) => dispose());
+    expect(parent.children.size).toBe(0);
+  });
 });
