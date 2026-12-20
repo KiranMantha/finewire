@@ -21,7 +21,7 @@ type Task = ReturnType<typeof makeTask>;
 
 var TaskRow = component(({ task, onRemove }: { task: Task; onRemove: (id: number) => void }) => {
   return html`<li class=${() => (task.done() ? 'row done' : 'row')}>
-    <input type="checkbox" :model=${task.done} />
+    <input type="checkbox" model=${task.done} />
     <span class="title">${task.title}</span>
     <span class="tag">${task.tag}</span>
     <button class="x" onclick=${() => onRemove(task.id)}>✕</button>
@@ -53,8 +53,8 @@ var AddForm = component(({ onAdd }: { onAdd: (title: string, tag: string) => voi
   };
   return html`<form onsubmit=${form.submit(add)}>
     <div class="add">
-      <input class="grow" placeholder="add a task…" aria-label="Task" :model=${form.fields.title} />
-      <select aria-label="Tag" :model=${form.fields.tag}>
+      <input class="grow" placeholder="add a task…" aria-label="Task" formControl=${form.fields.title} />
+      <select aria-label="Tag" formControl=${form.fields.tag}>
         <option value="general">general</option>
         <option value="work">work</option>
         <option value="home">home</option>

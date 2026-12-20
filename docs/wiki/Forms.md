@@ -1,6 +1,6 @@
 # Forms
 
-- [Two-way binding](#two-way-binding-model)
+- [Two-way binding](#two-way-binding-model-and-formcontrol)
 - [Controls](#controls)
 - [createForm](#createform)
 - [Validation](#validation)
@@ -10,9 +10,11 @@
 - [Testing](#testing)
 - [Limits](#limits)
 
-## Two-way binding: `:model`
+## Two-way binding: `model` and `formControl`
 
-`:model=${signal}` keeps a control and a signal in sync in both directions.
+`model=${signal}` keeps a control and a signal in sync in both directions. `formControl=${field}` does the same for a [createForm](#createform) field. They work identically; the two names show whether a control belongs to a form.
+
+They bind only on `<input>`, `<select>` and `<textarea>`. On any other element, `model` is an ordinary attribute.
 
 ```ts
 import { component, html, signal } from 'finewirejs';
@@ -20,16 +22,16 @@ import { component, html, signal } from 'finewirejs';
 const Hello = component(() => {
   const name = signal('');
   return html`
-    <input :model=${name} />
+    <input model=${name} />
     <p>Hello ${name}</p>
     <button onclick=${() => name.set('Ada')}>Fill</button>
   `;
 });
 ```
 
-Pass the signal itself, not its value or a function: `:model=${name}`. A computed or `() => name()` can't be written to and throws an error.
+Pass the signal itself, not its value or a function: `model=${name}`. A computed or `() => name()` can't be written to and throws an error.
 
-`:model` works on its own, without `createForm`.
+`model` works on its own, without `createForm`.
 
 ## Controls
 
@@ -45,9 +47,9 @@ const Texts = component(() => {
   const birthday = signal(''); // "2026-12-20", or "" when empty
 
   return html`
-    <textarea :model=${bio} maxlength="200"></textarea>
+    <textarea model=${bio} maxlength="200"></textarea>
     <small>${() => 200 - bio().length} left</small>
-    <input type="date" :model=${birthday} />
+    <input type="date" model=${birthday} />
   `;
 });
 ```
@@ -66,8 +68,8 @@ const Numbers = component(() => {
   const volume = signal(50);
 
   return html`
-    <input type="number" min="1" :model=${qty} />
-    <input type="range" min="0" max="100" :model=${volume} />
+    <input type="number" min="1" model=${qty} />
+    <input type="range" min="0" max="100" model=${volume} />
     <p>${() => (Number.isNaN(qty()) ? 'no quantity' : `${qty()} items`)}, volume ${volume}</p>
   `;
 });
@@ -86,7 +88,7 @@ import { component, html, signal } from 'finewirejs';
 const Terms = component(() => {
   const agreed = signal(false);
   return html`
-    <label><input type="checkbox" :model=${agreed} /> I accept the terms</label>
+    <label><input type="checkbox" model=${agreed} /> I accept the terms</label>
     <button disabled=${() => !agreed()}>Continue</button>
   `;
 });
@@ -94,7 +96,7 @@ const Terms = component(() => {
 
 ### A group of checkboxes
 
-`:model` doesn't collect checkboxes into an array. Bind `checked` and update the array yourself:
+`model` doesn't collect checkboxes into an array. Bind `checked` and update the array yourself:
 
 ```ts
 import { component, html, signal } from 'finewirejs';
@@ -130,8 +132,8 @@ const Plan = component(() => {
   return html`
     <fieldset>
       <legend>Plan</legend>
-      <label><input type="radio" name="plan" value="free" :model=${plan} /> Free</label>
-      <label><input type="radio" name="plan" value="pro" :model=${plan} /> Pro</label>
+      <label><input type="radio" name="plan" value="free" model=${plan} /> Free</label>
+      <label><input type="radio" name="plan" value="pro" model=${plan} /> Pro</label>
     </fieldset>
   `;
 });
@@ -152,12 +154,12 @@ const Country = component(() => {
   setTimeout(() => countries.set([{ code: 'us', name: 'United States' }, { code: 'in', name: 'India' }]), 500);
 
   return html`
-    <select :model=${country}>
+    <select model=${country}>
       <option value="" disabled>Choose…</option>
       ${For(countries, (c) => c.code, (c) => html`<option value=${c.code}>${c.name}</option>`)}
     </select>
 
-    <select multiple :model=${languages}>
+    <select multiple model=${languages}>
       <option value="en">English</option>
       <option value="hi">Hindi</option>
     </select>
@@ -171,7 +173,7 @@ const Country = component(() => {
 
 ### File inputs
 
-Browsers don't allow a page to set a file input's value, so `:model` throws. Use `onchange`:
+Browsers don't allow a page to set a file input's value, so `model` and `formControl` throw. Use `onchange`:
 
 ```ts
 import { component, html, signal } from 'finewirejs';
@@ -209,16 +211,16 @@ const Signup = component(() => {
 
   return html`
     <form onsubmit=${form.submit(save)} novalidate>
-      <label>Email <input type="email" :model=${form.fields.email} /></label>
+      <label>Email <input type="email" formControl=${form.fields.email} /></label>
       <small>${() => form.error('email')}</small>
 
-      <label>Password <input type="password" :model=${form.fields.password} /></label>
+      <label>Password <input type="password" formControl=${form.fields.password} /></label>
       <small>${() => form.error('password')}</small>
 
-      <label>Confirm <input type="password" :model=${form.fields.confirm} /></label>
+      <label>Confirm <input type="password" formControl=${form.fields.confirm} /></label>
       <small>${() => form.error('confirm')}</small>
 
-      <label><input type="checkbox" :model=${form.fields.agree} /> I accept the terms</label>
+      <label><input type="checkbox" formControl=${form.fields.agree} /> I accept the terms</label>
       <small>${() => form.error('agree')}</small>
 
       <button disabled=${form.submitting}>${() => (form.submitting() ? 'Saving…' : 'Sign up')}</button>
@@ -309,7 +311,7 @@ const Email = component(() => {
 
   return html`
     <form onsubmit=${form.submit(() => {})} novalidate>
-      <input :model=${form.fields.email} onblur=${() => touched.set(true)} />
+      <input formControl=${form.fields.email} onblur=${() => touched.set(true)} />
       <small>${message}</small>
       <button>Save</button>
     </form>
@@ -353,8 +355,8 @@ const Login = component(() => {
 
   return html`
     <form onsubmit=${form.submit(login)}>
-      <input type="email" :model=${form.fields.email} />
-      <input type="password" :model=${form.fields.password} />
+      <input type="email" formControl=${form.fields.email} />
+      <input type="password" formControl=${form.fields.password} />
       <p role="alert">${failure}</p>
       <button disabled=${form.submitting}>Log in</button>
     </form>
@@ -397,8 +399,8 @@ const EditForm = component<{ user: User }>(({ user }) => {
   const form = createForm(user);
   return html`
     <form onsubmit=${form.submit((values) => console.log(values))}>
-      <input :model=${form.fields.name} />
-      <input :model=${form.fields.email} />
+      <input formControl=${form.fields.name} />
+      <input formControl=${form.fields.email} />
       <button>Save</button>
     </form>
   `;
@@ -426,8 +428,8 @@ const Settings = component(() => {
 
   return html`
     <form onsubmit=${form.submit((values) => console.log(values))}>
-      <input :model=${form.fields.name} />
-      <input type="checkbox" :model=${form.fields.news} />
+      <input formControl=${form.fields.name} />
+      <input type="checkbox" formControl=${form.fields.news} />
       <button disabled=${() => !changed()}>Save</button>
     </form>
   `;
@@ -443,7 +445,7 @@ import { component, createForm, html, type WritableSignal } from 'finewirejs';
 
 const TextField = component<{ label: string; model: WritableSignal<string>; error: () => string }>(
   ({ label, model, error }) => html`
-    <label>${label} <input :model=${model} /></label>
+    <label>${label} <input formControl=${model} /></label>
     <small>${error}</small>
   `,
 );
@@ -482,8 +484,8 @@ const Order = component(() => {
   return html`
     <form onsubmit=${submit}>
       ${For(lines, (l) => l.id, (l) => html`<div>
-        <input :model=${l.item} aria-label="Item" />
-        <input type="number" :model=${l.qty} aria-label="Quantity" />
+        <input model=${l.item} aria-label="Item" />
+        <input type="number" model=${l.qty} aria-label="Quantity" />
         <button type="button" onclick=${() => lines.update((all) => all.filter((x) => x.id !== l.id))}>Remove</button>
       </div>`)}
       <button type="button" onclick=${() => lines.update((all) => [...all, newLine()])}>Add line</button>
@@ -503,9 +505,9 @@ import { component, createForm, html, signal } from 'finewirejs';
 const wizard = createForm({ name: '', city: '' });
 const step = signal(1);
 
-const NameStep = component(() => html`<input :model=${wizard.fields.name} aria-label="Name" />
+const NameStep = component(() => html`<input formControl=${wizard.fields.name} aria-label="Name" />
   <button type="button" onclick=${() => step.set(2)}>Next</button>`);
-const CityStep = component(() => html`<input :model=${wizard.fields.city} aria-label="City" />
+const CityStep = component(() => html`<input formControl=${wizard.fields.city} aria-label="City" />
   <button type="button" onclick=${() => step.set(1)}>Back</button>
   <button>Finish</button>`);
 
@@ -538,7 +540,7 @@ const Accessible = component(() => {
         type="email"
         aria-describedby="email-error"
         aria-invalid=${() => (form.error('email') ? 'true' : 'false')}
-        :model=${form.fields.email}
+        formControl=${form.fields.email}
       />
       <p id="email-error" role="alert">${() => form.error('email')}</p>
       <button>Save</button>
@@ -560,7 +562,7 @@ form.fields.age.set(20);
 console.assert(form.valid());
 ```
 
-In DOM tests, set the value and dispatch the event `:model` listens for: `input` for text and number fields, `change` for checkboxes, radios and selects.
+In DOM tests, set the value and dispatch the event the binding listens for: `input` for text and number fields, `change` for checkboxes, radios and selects.
 
 ## Limits
 
@@ -568,5 +570,5 @@ In DOM tests, set the value and dispatch the event `:model` listens for: `input`
 - No nested field objects or field arrays in `createForm`.
 - No async validators.
 - No built-in "touched" or "dirty" state (see the recipes above).
-- `:model` is for `<input>`, `<select>` and `<textarea>`. It doesn't work with `contenteditable` or custom elements.
+- `model` and `formControl` are for `<input>`, `<select>` and `<textarea>`. They don't work with `contenteditable` or custom elements.
 - Changing a radio's or option's `value` after it's created doesn't re-check it.

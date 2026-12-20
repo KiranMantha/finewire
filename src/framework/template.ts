@@ -18,7 +18,8 @@
  *   ?disabled=${fn}     -> reactive boolean attribute
  *   .value=${fn}        -> reactive property
  *   @click=${handler}   -> event listener (NOT reactive)
- *   :model=${signal}    -> two-way binding for form controls
+ *   model=${signal}     -> two-way binding on input, select and textarea
+ *   formControl=${field} -> the same, for a createForm field
  */
 
 import { bind, effect, onCleanup, resolve, type WritableSignal } from './signals.ts';
@@ -111,7 +112,11 @@ function compile(strings: TemplateStringsArray): Compiled {
       for (const attr of Array.from(el.attributes)) {
         const name = attr.name;
         const value = attr.value;
-        const special = name[0] === '@' || name[0] === '.' || name[0] === '?' || name === ':model';
+        // Only on form controls: elsewhere `model` is an ordinary attribute, so
+        // custom elements keep their own. (The parser lowercases formControl.)
+        const binding = (name === 'model' || name === 'formcontrol') &&
+          value.includes(M0) && /^(input|select|textarea)$/i.test(el.tagName);
+        const special = name[0] === '@' || name[0] === '.' || name[0] === '?';
         if (!special && !value.includes(M0)) continue;
 
         const holes: number[] = [];
@@ -121,7 +126,7 @@ function compile(strings: TemplateStringsArray): Compiled {
 
         let kind: AttrPart['kind'] = 'auto';
         let clean = name;
-        if (name === ':model') { kind = 'model'; }
+        if (binding) { kind = 'model'; }
         else if (name[0] === '@') { kind = 'event'; clean = name.slice(1); }
         else if (name[0] === '.') { kind = 'prop'; clean = name.slice(1); }
         else if (name[0] === '?') { kind = 'bool'; clean = name.slice(1); }
@@ -215,7 +220,7 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
   }
 
   if (kind === 'model') {
-    bindModel(el as HTMLInputElement, values[holes[0]]);
+    bindModel(el as HTMLInputElement, values[holes[0]], name);
     return;
   }
 
@@ -241,12 +246,13 @@ function fillAttr(el: Element, def: Compiled['attrDefs'][number], values: unknow
   });
 }
 
-/** `:model=${signal}`: two-way binding between a signal and a form control. */
-function bindModel(el: HTMLInputElement, model: unknown): void {
+/** `model=` / `formControl=`: two-way binding between a signal and a control. */
+function bindModel(el: HTMLInputElement, model: unknown, name: string): void {
+  const attr = name === 'formcontrol' ? 'formControl' : name;
   const s = model as WritableSignal<unknown>;
-  if (typeof s?.set !== 'function') throw new TypeError('[finewire] :model needs a writable signal');
+  if (typeof s?.set !== 'function') throw new TypeError(`[finewire] ${attr} needs a writable signal`);
   const type = el.type;
-  if (type === 'file') throw new TypeError('[finewire] :model does not work on file inputs; use onchange');
+  if (type === 'file') throw new TypeError(`[finewire] ${attr} does not work on file inputs; use onchange`);
 
   const select = el as unknown as HTMLSelectElement;
   const numeric = () => typeof s.peek() === 'number';
@@ -353,7 +359,7 @@ export function instantiate(result: TemplateResult): Node[] {
 
   // children first: <select value=${x}> needs its options to exist
   for (const def of childDefs) fillChild(nodes[def.index] as Comment, result._values[def.hole]);
-  // :model goes last: it reads type, value and multiple, which may be dynamic
+  // two-way bindings go last: it reads type, value and multiple, which may be dynamic
   const models = attrDefs.filter((d) => d.kind === 'model');
   for (const def of attrDefs) {
     if (def.kind !== 'model') fillAttr(nodes[def.index] as Element, def, result._values);

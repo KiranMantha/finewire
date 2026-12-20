@@ -53,9 +53,9 @@ const type = (el: HTMLInputElement | HTMLTextAreaElement, value: string) => {
 };
 const choose = (el: Element) => el.dispatchEvent(new Event('change'));
 
-test(':model binds text, textarea and number controls both ways', () => {
+test('model binds text, textarea and number controls both ways', () => {
   const s = signal('a'), n = signal(1);
-  const el = show(component(() => html`<input id="t" :model=${s} /><textarea :model=${s}></textarea><input id="n" type="number" :model=${n} />`));
+  const el = show(component(() => html`<input id="t" model=${s} /><textarea model=${s}></textarea><input id="n" type="number" model=${n} />`));
   type($(el, 'textarea'), 'typed');
   expect(s()).toBe('typed');
   expect($(el, '#t').value).toBe('typed');
@@ -67,11 +67,11 @@ test(':model binds text, textarea and number controls both ways', () => {
   expect($(el, '#n').value).toBe('7');
 });
 
-test(':model binds checkboxes and radios', () => {
+test('model binds checkboxes and radios', () => {
   const on = signal(false), pick = signal('a');
-  const el = show(component(() => html`<input id="c" type="checkbox" :model=${on} />
-    <input id="a" type="radio" name="m" value="a" :model=${pick} />
-    <input id="b" type="radio" name="m" value=${'b'} :model=${pick} />`));
+  const el = show(component(() => html`<input id="c" type="checkbox" model=${on} />
+    <input id="a" type="radio" name="m" value="a" model=${pick} />
+    <input id="b" type="radio" name="m" value=${'b'} model=${pick} />`));
   expect($(el, '#a').checked).toBe(true);
   $(el, '#c').click();
   $(el, '#b').click();
@@ -81,10 +81,10 @@ test(':model binds checkboxes and radios', () => {
   expect($(el, '#a').checked).toBe(true);
 });
 
-test(':model binds selects, including options that arrive later', async () => {
+test('model binds selects, including options that arrive later', async () => {
   const one = signal('b'), many = signal(['a']), options = signal<string[]>([]);
   const list = () => For(options, (o) => o, (o) => html`<option value=${o}>${o}</option>`);
-  const el = show(component(() => html`<select id="one" :model=${one}>${list()}</select><select id="many" multiple :model=${many}>${list()}</select>`));
+  const el = show(component(() => html`<select id="one" model=${one}>${list()}</select><select id="many" multiple model=${many}>${list()}</select>`));
   options.set(['a', 'b', 'c']);
   await Promise.resolve();
   const single = $<HTMLSelectElement>(el, '#one');
@@ -99,8 +99,8 @@ test(':model binds selects, including options that arrive later', async () => {
   expect(many()).toEqual(['a', 'c']);
 });
 
-test(':model rejects a read-only value', () => {
-  expect(() => show(component(() => html`<input :model=${() => 'x'} />`))).toThrow('writable signal');
+test('model rejects a read-only value', () => {
+  expect(() => show(component(() => html`<input model=${() => 'x'} />`))).toThrow('writable signal');
 });
 
 test('createForm validates, submits once and resets', async () => {
@@ -111,9 +111,9 @@ test('createForm validates, submits once and resets', async () => {
     { name: (v) => !v && 'Name is required', age: (v) => !(v >= 18) && 'Must be 18 or over' },
   );
   const el = show(component(() => html`<form onsubmit=${form.submit((v) => { sent.push(v); return new Promise<void>((r) => (finish = r)); })}>
-    <input id="name" :model=${form.fields.name} />
-    <input id="age" type="number" :model=${form.fields.age} />
-    <input id="agree" type="checkbox" :model=${form.fields.agree} />
+    <input id="name" formControl=${form.fields.name} />
+    <input id="age" type="number" formControl=${form.fields.age} />
+    <input id="agree" type="checkbox" formControl=${form.fields.agree} />
     <p>${() => form.error('name')}</p>
     <button disabled=${form.submitting}>Send</button>
   </form>`));
@@ -137,4 +137,11 @@ test('createForm validates, submits once and resets', async () => {
   form.reset();
   expect($(el, '#name').value).toBe('');
   expect(message()).toBe('');
+});
+
+test('model on other elements is left alone', () => {
+  const data = { id: 1 };
+  const el = show(component(() => html`<my-chart model=${data}></my-chart><p model="x"></p>`));
+  expect((el.querySelector('my-chart') as unknown as { getAttribute(n: string): string }).getAttribute('model')).toBe('[object Object]');
+  expect(el.querySelector('p')!.getAttribute('model')).toBe('x');
 });
