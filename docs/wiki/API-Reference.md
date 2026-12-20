@@ -1,6 +1,6 @@
 # API Reference
 
-Everything is imported from `finewirejs`.
+Everything is imported from `finewire`.
 
 ## Reactivity
 

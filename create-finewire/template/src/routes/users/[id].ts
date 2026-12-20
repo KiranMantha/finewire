@@ -1,4 +1,4 @@
-import { html, type RouteContext } from 'finewirejs';
+import { html, type RouteContext } from 'finewire';
 
 export default (ctx: RouteContext) => html`
   <h1>User ${() => ctx.params().id}</h1>

@@ -23,7 +23,7 @@ Export it as `default`. It reruns when the signals it reads change, so logging o
 `src/auth.ts`:
 
 ```ts
-import { signal } from 'finewirejs';
+import { signal } from 'finewire';
 
 export const user = signal<{ roles: string[] } | null>(null);
 ```
@@ -31,7 +31,7 @@ export const user = signal<{ roles: string[] } | null>(null);
 `src/routes/(auth)/guard.ts` (imports your own `../../auth`):
 
 ```ts
-import type { GuardLocation, GuardResult } from 'finewirejs';
+import type { GuardLocation, GuardResult } from 'finewire';
 import { user } from '../../auth';
 
 export default (to: GuardLocation): GuardResult => {
@@ -58,7 +58,7 @@ const safe = next.startsWith('/') && !next.startsWith('//') ? next : '/';
 Export `guardAsync` instead. A file must export one kind, not both.
 
 ```ts
-import type { GuardLocation, GuardResult } from 'finewirejs';
+import type { GuardLocation, GuardResult } from 'finewire';
 
 export const guardAsync = async (_to: GuardLocation): Promise<GuardResult> => {
   const res = await fetch('/api/session');
@@ -74,7 +74,7 @@ export const guardAsync = async (_to: GuardLocation): Promise<GuardResult> => {
 `src/routes/(auth)/loading.ts`:
 
 ```ts
-import { html } from 'finewirejs';
+import { html } from 'finewire';
 
 export default () => html`<p>Checking your session…</p>`;
 ```

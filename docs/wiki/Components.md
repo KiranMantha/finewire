@@ -7,7 +7,7 @@
 Plain values are fixed. Pass a signal or function for anything that changes.
 
 ```ts
-import { component, html, mount, signal, type ReadonlySignal } from 'finewirejs';
+import { component, html, mount, signal, type ReadonlySignal } from 'finewire';
 
 const Greeting = component<{ name: string; visits: ReadonlySignal<number> }>(
   ({ name, visits }) => html`<p>Hello ${name}, visit ${visits}</p>`,
@@ -27,7 +27,7 @@ mount(App(), document.body);
 ## Lifecycle
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Clock = component((_, { onMount, onUnmount }) => {
   const now = signal(new Date().toLocaleTimeString());
@@ -45,7 +45,7 @@ const Clock = component((_, { onMount, onUnmount }) => {
 ## Conditionals: Show
 
 ```ts
-import { component, html, Show, signal } from 'finewirejs';
+import { component, html, Show, signal } from 'finewire';
 
 const Panel = component(() => {
   const open = signal(false);
@@ -63,7 +63,7 @@ The content is built when the condition becomes true and disposed when it become
 `For(list, keyOf, render)` renders each key **once**. To change a row after that, keep the changing parts in signals.
 
 ```ts
-import { component, For, html, signal, type WritableSignal } from 'finewirejs';
+import { component, For, html, signal, type WritableSignal } from 'finewire';
 
 type Todo = { id: number; title: string; done: WritableSignal<boolean> };
 
@@ -97,7 +97,7 @@ const Todos = component(() => {
 Rows work in tables too:
 
 ```ts
-import { component, For, html, signal } from 'finewirejs';
+import { component, For, html, signal } from 'finewire';
 
 const Scores = component(() => {
   const players = signal([{ name: 'Ada', score: 3 }]);
@@ -114,7 +114,7 @@ const Scores = component(() => {
 Put a signal in a module and import it. There are no providers. See [Sharing State](Sharing-State).
 
 ```ts
-import { signal } from 'finewirejs';
+import { signal } from 'finewire';
 
 export const theme = signal<'light' | 'dark'>('light');
 ```

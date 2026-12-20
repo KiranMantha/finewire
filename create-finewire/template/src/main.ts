@@ -1,4 +1,4 @@
-import { buildRoutes, component, createRouter, getNotFound, html, mount, setDev, type PageModule } from 'finewirejs';
+import { buildRoutes, component, createRouter, getNotFound, html, mount, setDev, type PageModule } from 'finewire';
 import './style.css';
 
 setDev(import.meta.env.DEV); // template checks in development only

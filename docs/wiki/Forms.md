@@ -17,7 +17,7 @@
 They bind only on `<input>`, `<select>` and `<textarea>`. On any other element, `model` is an ordinary attribute.
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Hello = component(() => {
   const name = signal('');
@@ -40,7 +40,7 @@ Pass the signal itself, not its value or a function: `model=${name}`. A computed
 `text`, `email`, `password`, `search`, `tel`, `url`, `color`, `date`, `time`, `datetime-local`, `month`, `week` and `<textarea>` hold a **string**, updated on every keystroke.
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Texts = component(() => {
   const bio = signal('');
@@ -61,7 +61,7 @@ Start with `''`, not `null` or `undefined`.
 If the signal **starts as a number**, it stays a number.
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Numbers = component(() => {
   const qty = signal(1);
@@ -83,7 +83,7 @@ const Numbers = component(() => {
 Holds a **boolean**.
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Terms = component(() => {
   const agreed = signal(false);
@@ -99,7 +99,7 @@ const Terms = component(() => {
 `model` doesn't collect checkboxes into an array. Bind `checked` and update the array yourself:
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Toppings = component(() => {
   const picked = signal<string[]>([]);
@@ -125,7 +125,7 @@ A `<select multiple>` gives you the array with no extra code.
 Bind every radio in the group to the **same** signal. It holds the `value` of the checked one.
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Plan = component(() => {
   const plan = signal('free');
@@ -144,7 +144,7 @@ Give the group a `name` so arrow keys move between the options. If the signal st
 ### Select
 
 ```ts
-import { component, For, html, signal } from 'finewirejs';
+import { component, For, html, signal } from 'finewire';
 
 const Country = component(() => {
   const country = signal('in');
@@ -176,7 +176,7 @@ const Country = component(() => {
 Browsers don't allow a page to set a file input's value, so `model` and `formControl` throw. Use `onchange`:
 
 ```ts
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 const Upload = component(() => {
   const file = signal<File | null>(null);
@@ -192,7 +192,7 @@ const Upload = component(() => {
 `createForm(fields)` creates one signal per field, plus validation and submit handling. Write each field as its starting value:
 
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm } from 'finewire';
 
 const form = createForm({ email: '' });
 ```
@@ -200,7 +200,7 @@ const form = createForm({ email: '' });
 To validate a field, write it as `{ value, validators }`:
 
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm } from 'finewire';
 
 const form = createForm({
   email: {
@@ -214,7 +214,7 @@ const form = createForm({
 A sign-up form:
 
 ```ts
-import { component, createForm, html } from 'finewirejs';
+import { component, createForm, html } from 'finewire';
 
 const Signup = component(() => {
   const form = createForm({
@@ -266,7 +266,7 @@ const Signup = component(() => {
 The field names are fixed by what you pass in. For repeating groups, see [fieldArray](#repeating-rows-fieldarray). If you name the field types separately, use `type`, not `interface`:
 
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm } from 'finewire';
 
 type Profile = { name: string; age: number; role: 'admin' | 'user' };
 
@@ -293,7 +293,7 @@ Validators rerun as values change.
 They run in order, and the first failure wins.
 
 ```ts
-import { createForm, type Validator } from 'finewirejs';
+import { createForm, type Validator } from 'finewire';
 
 const required: Validator<string> = (c) => !!c.value.trim() || 'Required';
 const minLength = (n: number): Validator<string> => (c) => c.value.length >= n || `At least ${n} characters`;
@@ -308,7 +308,7 @@ const form = createForm({
 Return `false` and use `invalid(name)` to style the field:
 
 ```ts
-import { component, createForm, html } from 'finewirejs';
+import { component, createForm, html } from 'finewire';
 
 const Code = component(() => {
   const form = createForm({ code: { value: '', validators: [(c) => c.value.length === 6] } });
@@ -324,7 +324,7 @@ const Code = component(() => {
 ### Numbers
 
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm } from 'finewire';
 
 const form = createForm({
   age: {
@@ -340,7 +340,7 @@ const form = createForm({
 ### A field that depends on another
 
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm } from 'finewire';
 
 const form = createForm({
   contact: 'email',
@@ -356,7 +356,7 @@ const form = createForm({
 `error(name)` shows nothing until the user tries to submit. To show a message as soon as the user leaves a field, track that yourself and read `errors()`:
 
 ```ts
-import { component, createForm, html, signal } from 'finewirejs';
+import { component, createForm, html, signal } from 'finewire';
 
 const Email = component(() => {
   const form = createForm({
@@ -393,7 +393,7 @@ Attach it to `<form onsubmit>`, so both the button and the Enter key work.
 `fn`'s errors aren't caught for you. Catch them and keep them in a signal:
 
 ```ts
-import { component, createForm, html, signal } from 'finewirejs';
+import { component, createForm, html, signal } from 'finewire';
 
 const Login = component(() => {
   const form = createForm({ email: '', password: '' });
@@ -427,7 +427,7 @@ The same pattern covers checks that need the server, such as "is this username t
 Call `form.reset()`. To keep one value, set it again afterwards:
 
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm } from 'finewire';
 
 const form = createForm({ title: '', tag: 'general' });
 
@@ -447,7 +447,7 @@ const onSubmit = form.submit(add);
 `initial` is read once, and `reset()` returns to it. So create the form **after** the data arrives:
 
 ```ts
-import { component, createForm, html, Show, signal } from 'finewirejs';
+import { component, createForm, html, Show, signal } from 'finewire';
 
 type User = { name: string; email: string };
 
@@ -478,7 +478,7 @@ const EditPage = component(() => {
 ### Enabling Save only after a change
 
 ```ts
-import { component, computed, createForm, html } from 'finewirejs';
+import { component, computed, createForm, html } from 'finewire';
 
 const Settings = component(() => {
   const initial = { name: 'Ada', news: true };
@@ -500,7 +500,7 @@ const Settings = component(() => {
 Pass the field's signal to a child component:
 
 ```ts
-import { component, createForm, html, type WritableSignal } from 'finewirejs';
+import { component, createForm, html, type WritableSignal } from 'finewire';
 
 const TextField = component<{ label: string; model: WritableSignal<string>; error: () => string }>(
   ({ label, model, error }) => html`
@@ -525,7 +525,7 @@ const Contact = component(() => {
 Use `fieldArray` for a group of fields the user can add and remove. Each row has its own fields and validators.
 
 ```ts
-import { component, createForm, fieldArray, For, html } from 'finewirejs';
+import { component, createForm, fieldArray, For, html } from 'finewire';
 
 const Order = component(() => {
   const form = createForm({
@@ -588,7 +588,7 @@ const Order = component(() => {
 Create the form in a module so it keeps its values while steps come and go:
 
 ```ts
-import { component, createForm, html, signal } from 'finewirejs';
+import { component, createForm, html, signal } from 'finewire';
 
 const wizard = createForm({ name: '', city: '' });
 const step = signal(1);
@@ -616,7 +616,7 @@ A module-level form is shared and keeps its values until you call `reset()`. See
 - Connect messages to their field, and mark invalid fields:
 
 ```ts
-import { component, createForm, html } from 'finewirejs';
+import { component, createForm, html } from 'finewire';
 
 const Accessible = component(() => {
   const form = createForm({
@@ -644,7 +644,7 @@ const Accessible = component(() => {
 Field signals can be set directly, so validation needs no DOM:
 
 ```ts
-import { createForm } from 'finewirejs';
+import { createForm } from 'finewire';
 
 const form = createForm({ age: { value: 10, validators: [(c) => c.value >= 18 || 'Too young'] } });
 console.assert(!form.valid());

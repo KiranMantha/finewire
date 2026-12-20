@@ -1,4 +1,4 @@
-import { signal } from 'finewirejs';
+import { signal } from 'finewire';
 
 // Stand-in: any name signs in, and a reload signs out. Replace with your real login.
 const user = signal<string | null>(null);

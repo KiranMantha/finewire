@@ -9,7 +9,7 @@ const fail = (message) => {
 };
 
 const target = process.argv[2];
-if (!target || target.startsWith('-')) fail('Usage: npm create finewirejs <project-folder>');
+if (!target || target.startsWith('-')) fail('Usage: npm create finewire <project-folder>');
 
 const dir = resolve(target);
 // never write over someone's files; a freshly cloned repo (.git only) is fine

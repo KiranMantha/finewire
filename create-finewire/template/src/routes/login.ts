@@ -1,4 +1,4 @@
-import { createForm, html, type RouteContext } from 'finewirejs';
+import { createForm, html, type RouteContext } from 'finewire';
 import { auth } from '../services/auth';
 
 export default (ctx: RouteContext) => {

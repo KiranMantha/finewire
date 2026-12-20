@@ -1,4 +1,4 @@
-import { component, html, signal } from 'finewirejs';
+import { component, html, signal } from 'finewire';
 
 export const Counter = component<{ start?: number }>(({ start = 0 }) => {
   const count = signal(start);
