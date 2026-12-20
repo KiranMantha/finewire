@@ -424,7 +424,7 @@ The same pattern covers checks that need the server, such as "is this username t
 
 ### Clearing after success
 
-Call `form.reset()`. To fill the form with a saved record, pass its values, for example `form.reset({ name: 'Ada' })`. Fields you leave out go back to their initial values, and a later `form.reset()` still returns to the initial values.
+Call `form.reset()`. To fill the form with a saved record, pass its values, for example `form.reset({ name: 'Ada' })`. Fields you leave out, or set to `undefined`, go back to their initial values, and a later `form.reset()` still returns to the initial values.
 
 To keep one value, set it again afterwards:
 

@@ -129,7 +129,7 @@ function createGroup(
     } else {
       const config = isConfig(entry) ? entry : undefined;
       const initial = config ? config.value : entry;
-      const start = (to: Record<string, unknown>) => (name in to ? to[name] : initial);
+      const start = (to: Record<string, unknown>) => (to[name] === undefined ? initial : to[name]);
       const field = signal(start(given));
       fields[name] = field;
       if (config) rules[name] = config.validators;
