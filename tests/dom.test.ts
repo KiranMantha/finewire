@@ -65,3 +65,13 @@ test('a focused input keeps focus when the list changes', () => {
   expect(document.activeElement).toBe(input);
   expect([...el.querySelectorAll('input')].map((i) => i.id)).toEqual(['i3', 'i2', 'i1']);
 });
+
+test('property and event names keep their case', () => {
+  const el = setup();
+  let heard = 0;
+  mount(component(() => html`<p .innerHTML=${'<i>x</i>'} @myEvent=${() => heard++}></p>`)(), el);
+  const p = el.querySelector('p')!;
+  p.dispatchEvent(new Event('myEvent'));
+  expect(p.innerHTML).toBe('<i>x</i>');
+  expect(heard).toBe(1);
+});

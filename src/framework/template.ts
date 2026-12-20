@@ -114,6 +114,12 @@ function compile(strings: TemplateStringsArray): Compiled {
         if (name[0] === '@') { kind = 'event'; clean = name.slice(1); }
         else if (name[0] === '.') { kind = 'prop'; clean = name.slice(1); }
         else if (name[0] === '?') { kind = 'bool'; clean = name.slice(1); }
+        // The HTML parser lowercases names; property and event names are
+        // case-sensitive, so read them back from the source.
+        if ((kind === 'prop' || kind === 'event') && holes.length) {
+          const written = /([^\s"'=<>\/]+)\s*=\s*(?:"[^"]*|'[^']*|[^\s"'>]*)$/.exec(strings[holes[0]])?.[1];
+          if (written?.toLowerCase() === name) clean = written.slice(1);
+        }
         // NOTE: every dynamic attribute (incl. on*) is removed from the compiled
         // template below, so a marker can never survive as an inline handler.
 
