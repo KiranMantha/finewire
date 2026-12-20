@@ -25,6 +25,7 @@ let activeConsumer: ReactiveNode | null = null;
 
 let batchDepth = 0;
 let flushQueued = false;
+let flushing = false;
 const scheduled = new Set<EffectNode>();
 
 abstract class ReactiveNode {
@@ -376,11 +377,18 @@ function schedule(node: EffectNode): void {
 }
 
 function flush(): void {
-  if (batchDepth > 0) return;
+  if (batchDepth > 0 || flushing) return; // the running flush picks up new work
+  flushing = true;
   const errors: unknown[] = [];
   let guard = 0;
   while (scheduled.size > 0) {
-    if (++guard > 1000) throw new Error('effect loop: too many flush passes');
+    if (++guard > 1000) {
+      // drop the runaway work, but leave those effects able to be scheduled again
+      for (const e of scheduled) e.state = State.Clean;
+      scheduled.clear();
+      errors.push(new Error('effect loop: too many flush passes'));
+      break;
+    }
     const batch = [...scheduled];
     scheduled.clear();
     for (const e of batch) {
@@ -391,6 +399,7 @@ function flush(): void {
       }
     }
   }
+  flushing = false;
   if (errors.length === 1) throw errors[0];
   if (errors.length > 1) throw new AggregateError(errors, 'several effects threw');
 }
