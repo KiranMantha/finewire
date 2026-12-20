@@ -59,3 +59,14 @@ test('dispose removes the popstate listener, and mount adds it back', () => {
   expect(el.textContent).toBe('7');
   remove.mockRestore();
 });
+
+test('browser history does not stack an entry for the current URL', () => {
+  const push = vi.spyOn(window.history, 'pushState');
+  const h = createBrowserHistory();
+  h.push('/same?q=1');
+  h.push('/same?q=1');
+  h.push('/same?q=1#part');
+  h.push('/same?q=1#part');
+  expect(push).toHaveBeenCalledTimes(2);
+  push.mockRestore();
+});

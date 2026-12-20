@@ -251,3 +251,14 @@ test('the row definition decides the row type', () => {
   const included: boolean = form.values().lines[0].included;
   expect(included).toBe(true);
 });
+
+test('undefined in reset or push means the initial value', () => {
+  const form = createForm({
+    name: { value: 'a', validators: [(c) => c.value.trim() !== ''] },
+    lines: fieldArray({ item: 'tea' }),
+  });
+  form.reset({ name: undefined, lines: [{ item: undefined }] });
+  form.fields.lines.push({ item: undefined });
+  expect(form.values()).toEqual({ name: 'a', lines: [{ item: 'tea' }, { item: 'tea' }] });
+  expect(form.valid()).toBe(true);
+});

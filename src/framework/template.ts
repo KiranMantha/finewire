@@ -42,7 +42,6 @@ const tokenRe =
 export interface TemplateResult {
   readonly _strings: TemplateStringsArray;
   readonly _values: unknown[];
-  key?: unknown;
 }
 const isResult = (v: unknown): v is TemplateResult =>
   !!v && typeof v === 'object' && '_strings' in (v as object);
@@ -55,10 +54,6 @@ export function html(strings: TemplateStringsArray, ...values: unknown[]): Templ
     assertTemplate(strings);     // throws a located SyntaxError on malformed markup
   }
   return { _strings: strings, _values: values };
-}
-export function keyed(k: unknown, result: TemplateResult): TemplateResult {
-  result.key = k;
-  return result;
 }
 
 // -- compile (once per call site, cached by strings identity) ---------------
