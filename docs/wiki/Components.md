@@ -111,7 +111,7 @@ const Scores = component(() => {
 
 ## Shared state
 
-Put a signal in a module and import it. There are no providers.
+Put a signal in a module and import it. There are no providers. See [Sharing State](Sharing-State).
 
 ```ts
 import { signal } from 'finewirejs';
