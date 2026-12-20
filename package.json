@@ -1,7 +1,7 @@
 {
   "name": "finewirejs",
   "version": "0.1.0",
-  "description": "Fine-grained signals woven into the DOM \u2014 the template runs once, updates patch single nodes.",
+  "description": "Fine-grained signals woven into the DOM — the template runs once, updates patch single nodes.",
   "type": "module",
   "types": "./dist/index.d.ts",
   "module": "./dist/index.js",
@@ -25,6 +25,7 @@
   },
   "devDependencies": {
     "happy-dom": "^21.0.4",
+    "jsdom": "^31.3.0",
     "typescript": "~6.0.2",
     "vite": "^8.1.5",
     "vitest": "^5.1.2"

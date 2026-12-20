@@ -10,7 +10,6 @@
  *   - mismatched close tags                 <section>…</div>
  *   - stray close tags                      </div> with nothing open
  *   - unterminated tag / attribute          <div class=${x}   (missing >)
- *   - ${} interpolated into <table>/<select> text (foster-parenting risk)
  *
  * Void elements and explicit self-closing (<x />) are fine. The validator is
  * intentionally strict about explicit closing of normal elements: a framework
@@ -33,11 +32,6 @@ const VOID = new Set([
   'track',
   'wbr',
 ]);
-// A ${} directly inside these (not inside a proper child) is ambiguous: if it
-// yields text it gets foster-parented out. Holes inside <tbody>/<tr>/<option>
-// are NOT flagged — a hole producing <tr>/<td> there is the correct pattern.
-const FOSTER = new Set(['table', 'select']);
-
 export interface TemplateError {
   message: string;
   hole?: number; // which ${} (0-based), if the problem is near an interpolation
@@ -60,14 +54,6 @@ export function validateTemplate(strings: readonly string[]): TemplateError[] {
     const c = src[i];
 
     if (c === HOLE) {
-      if (FOSTER.has(stack[stack.length - 1]?.name)) {
-        errors.push({
-          message: `Interpolation directly inside <${
-            stack[stack.length - 1].name
-          }> — will be foster-parented; put it inside a row/cell/option`,
-          hole,
-        });
-      }
       hole++;
       i++;
       continue;
@@ -137,32 +123,11 @@ export function validateTemplate(strings: readonly string[]): TemplateError[] {
         });
         return errors; // structure is unrecoverable past here
       }
-      // ${} sitting in table/select text just before this content?
-      if (
-        FOSTER.has(stack[stack.length - 1]?.name) &&
-        src.slice(i - 1, i) === HOLE
-      ) {
-        errors.push({
-          message: `Interpolation inside <${
-            stack[stack.length - 1].name
-          }> text — wrap rows in the proper child (<tbody>/<option>) or the parser will relocate it`,
-          hole: hole - 1,
-        });
-      }
       if (!VOID.has(name) && !selfClose) stack.push({ name });
       i = j + 1;
       continue;
     }
 
-    // text: flag ${} directly inside a foster-parenting context
-    if (c === HOLE && FOSTER.has(stack[stack.length - 1]?.name)) {
-      errors.push({
-        message: `Interpolation directly inside <${
-          stack[stack.length - 1].name
-        }> — will be foster-parented; put it inside a row/cell/option`,
-        hole,
-      });
-    }
     i++;
   }
 

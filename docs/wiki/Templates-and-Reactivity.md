@@ -83,4 +83,4 @@ Effects created this way live until you dispose them; prefer `component` and `mo
 
 ## Markup rules
 
-Close every non-void element (or self-close it). Don't put `${}` in tag or attribute names. See [Gotchas](Gotchas-and-FAQ) for `<table>` and `<select>`.
+Close every non-void element (or self-close it). Don't put `${}` in tag or attribute names. See [Gotchas](Gotchas-and-FAQ) for a note on `<select>` values.

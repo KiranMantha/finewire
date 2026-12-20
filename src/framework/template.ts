@@ -31,6 +31,11 @@ export const setDev = (on: boolean): void => { DEV = on; };
 const M0 = '\uFFFF';
 const marker = (i: number) => `${M0}${i}${M0}`;
 const markerRe = /\uFFFF(\d+)\uFFFF/g;
+const wholeMarkerRe = /^\uFFFF(\d+)\uFFFF$/;
+// Comments, raw-text elements and tags are matched only to be skipped; what is
+// left for the last branch is a hole in text position.
+const tokenRe =
+  /<!--[\s\S]*?-->|<(textarea|title|style|script)\b(?:[^>"']|"[^"]*"|'[^']*')*>[\s\S]*?<\/\1\s*>|<\/?[a-z](?:[^>"']|"[^"]*"|'[^']*')*>|\uFFFF(\d+)\uFFFF/gi;
 
 export interface TemplateResult {
   readonly _strings: TemplateStringsArray;
@@ -85,8 +90,11 @@ function compile(strings: TemplateStringsArray): Compiled {
 
   if (DEV) assertTemplate(strings); // located error on malformed markup, once per call site
 
-  let src = strings[0];
-  for (let i = 0; i < strings.length - 1; i++) src += marker(i) + strings[i + 1];
+  let joined = strings[0];
+  for (let i = 0; i < strings.length - 1; i++) joined += marker(i) + strings[i + 1];
+  // A hole between tags becomes a comment: the parser moves stray text out of
+  // tables, but leaves comments where they are.
+  const src = joined.replace(tokenRe, (token, _raw, hole) => (hole ? `<!--${token}-->` : token));
 
   const tpl = document.createElement('template');
   tpl.innerHTML = src;
@@ -95,6 +103,7 @@ function compile(strings: TemplateStringsArray): Compiled {
   // Pass 1: collect attribute parts (keep element ref) + text nodes to split.
   const attrs: AttrPart[] = [];
   const texts: Text[] = [];
+  const childMarks: { comment: Comment; hole: number }[] = [];
   for (const node of flatIndex(content)) {
     if (node.nodeType === 1) {
       const el = node as Element;
@@ -128,11 +137,16 @@ function compile(strings: TemplateStringsArray): Compiled {
       }
     } else if (node.nodeType === 3 && (node as Text).data.includes(M0)) {
       texts.push(node as Text);
+    } else if (node.nodeType === 8) {
+      const hole = wholeMarkerRe.exec((node as Comment).data)?.[1];
+      if (hole) {
+        (node as Comment).data = '';
+        childMarks.push({ comment: node as Comment, hole: Number(hole) });
+      }
     }
   }
 
-  // Pass 2: split text nodes -> text + comment markers.
-  const childMarks: { comment: Comment; hole: number }[] = [];
+  // Pass 2: split raw-text content (textarea etc.) -> text + comment markers.
   for (const node of texts) {
     const parent = node.parentNode!;
     const parts = node.data.split(markerRe);
@@ -289,8 +303,9 @@ export function instantiate(result: TemplateResult): Node[] {
   const frag = document.importNode(content, true);
   const nodes = flatIndex(frag);
 
-  for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
+  // children first: <select value=${x}> needs its options to exist
   for (const def of childDefs) fillChild(nodes[def.index] as Comment, result._values[def.hole]);
+  for (const def of attrDefs) fillAttr(nodes[def.index] as Element, def, result._values);
 
   return Array.from(frag.childNodes);
 }
