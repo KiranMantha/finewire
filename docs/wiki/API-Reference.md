@@ -31,6 +31,7 @@ Everything is imported from `finewirejs`.
 | `For(list, keyOf, render)` | keyed list |
 | `Show(cond, render)` | conditional block |
 | `createForm(fields)` | form state, see [Forms](Forms) |
+| `fieldArray(row, { value?, validators? })` | repeating group inside `createForm` |
 
 ## Routing
 
@@ -45,4 +46,4 @@ Everything is imported from `finewirejs`.
 
 ## Types
 
-`WritableSignal`, `ReadonlySignal`, `TemplateResult`, `Ctx`, `Setup`, `Component`, `ComponentType`, `AppHandle`, `Router`, `RouterOptions`, `Form`, `FieldConfig`, `Validator`, `Control`, `RouteDef`, `RouteContext`, `Page`, `PageModule`, `History`, `GuardLocation`, `GuardResult`.
+`WritableSignal`, `ReadonlySignal`, `TemplateResult`, `Ctx`, `Setup`, `Component`, `ComponentType`, `AppHandle`, `Router`, `RouterOptions`, `Form`, `FieldGroup`, `FieldArray`, `ArrayConfig`, `Values`, `FieldConfig`, `Validator`, `Control`, `RouteDef`, `RouteContext`, `Page`, `PageModule`, `History`, `GuardLocation`, `GuardResult`.

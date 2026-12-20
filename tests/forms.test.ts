@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest';
 import { component, For, mount } from '../src/framework/component';
-import { createForm } from '../src/framework/forms';
+import { createForm, fieldArray } from '../src/framework/forms';
 import { signal } from '../src/framework/signals';
 import { html } from '../src/framework/template';
 
@@ -167,4 +167,68 @@ test('validators run in order; a bare false is invalid without a message', () =>
   form.fields.password.set('abcdefgh');
   form.fields.confirm.set('abcdefgh');
   expect(form.valid()).toBe(true);
+});
+
+const order = () =>
+  createForm({
+    customer: '',
+    lines: fieldArray(
+      {
+        item: { value: '', validators: [(c) => !!c.value || 'Item is required'] },
+        qty: 1,
+      },
+      { value: [{ item: 'tea' }], validators: [(c) => c.value.length > 0 || 'Add a line'] },
+    ),
+  });
+
+test('fieldArray adds, removes, validates and resets rows', async () => {
+  const sent: unknown[] = [];
+  const form = order();
+  const { lines } = form.fields;
+  const submit = form.submit((v) => sent.push(v));
+  expect(form.values()).toEqual({ customer: '', lines: [{ item: 'tea', qty: 1 }] });
+
+  lines.push();
+  const added = lines.rows()[1];
+  expect(form.valid()).toBe(false);
+  expect(added.error('item')).toBe(''); // not submitted yet
+  await submit();
+  expect(added.error('item')).toBe('Item is required');
+  expect(sent).toEqual([]);
+
+  added.fields.item.set('coffee');
+  added.fields.qty.set(2);
+  await submit();
+  expect(sent).toEqual([{ customer: '', lines: [{ item: 'tea', qty: 1 }, { item: 'coffee', qty: 2 }] }]);
+
+  lines.rows().forEach((row) => lines.remove(row));
+  expect(form.error('lines')).toBe('Add a line');
+  expect(form.valid()).toBe(false);
+
+  form.reset();
+  expect(form.values().lines).toEqual([{ item: 'tea', qty: 1 }]);
+  expect(form.error('lines')).toBe('');
+});
+
+test('field array rows bind to controls, and nest', () => {
+  const form = order();
+  const { lines } = form.fields;
+  const el = show(component(() => html`${For(
+    lines.rows,
+    (row) => row,
+    (row) => html`<input formControl=${row.fields.item} />`,
+  )}`));
+  lines.push({ item: 'milk' });
+  const inputs = el.querySelectorAll('input');
+  expect([...inputs].map((i) => i.value)).toEqual(['tea', 'milk']);
+  type(inputs[1], 'oats');
+  expect(form.values().lines[1].item).toBe('oats');
+
+  const nested = createForm({
+    teams: fieldArray({ members: fieldArray({ name: { value: '', validators: [(c) => !!c.value] } }) }),
+  });
+  nested.fields.teams.push({ members: [{ name: '' }] });
+  expect(nested.valid()).toBe(false);
+  nested.fields.teams.rows()[0].fields.members.rows()[0].fields.name.set('Ada');
+  expect(nested.valid()).toBe(true);
 });
