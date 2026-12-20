@@ -194,6 +194,10 @@ npm run build:demo  # type-check and build the demo into dist-demo/
 
 Finewire is at version 1.x. The reactive core, templates, components and router have tests. There is no server-side rendering or hydration.
 
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 [MIT](./LICENSE) © [Kiran Mantha](https://github.com/KiranMantha)
