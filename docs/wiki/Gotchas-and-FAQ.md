@@ -10,9 +10,7 @@
 
 ## Known limits
 
-**Tables.** A `${}` between table tags (inside `<table>`, `<tbody>` or `<tr>`) is moved outside the table by the browser's HTML parser, so rows from `For` don't render in place. Until this is fixed, build list layouts with other elements, for example CSS grid.
-
-**Select options.** A `${}` directly inside `<select>` is rejected by template validation. Write the options out in the template.
+**Select values.** `value=${x}` on a `<select>` is applied when `x` changes. If the options arrive later, for example after a fetch, mark the chosen one with `selected=${() => ...}` on the `<option>`.
 
 **No server-side rendering or hydration.**
 

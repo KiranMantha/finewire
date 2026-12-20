@@ -94,6 +94,21 @@ const Todos = component(() => {
 });
 ```
 
+Rows work in tables too:
+
+```ts
+import { component, For, html, signal } from 'finewirejs';
+
+const Scores = component(() => {
+  const players = signal([{ name: 'Ada', score: 3 }]);
+  return html`<table>
+    <tbody>
+      ${For(players, (p) => p.name, (p) => html`<tr><td>${p.name}</td><td>${p.score}</td></tr>`)}
+    </tbody>
+  </table>`;
+});
+```
+
 ## Shared state
 
 Put a signal in a module and import it. There are no providers.
