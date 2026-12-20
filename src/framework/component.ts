@@ -14,7 +14,10 @@
  * effects created inside it and runs its onCleanup callbacks — depth first.
  */
 
-import { createRoot, onCleanup as coreOnCleanup, runWithOwner, getOwner } from './signals.ts';
+import {
+  createRoot, onCleanup as coreOnCleanup, runWithOwner, getOwner, signal,
+  type ReadonlySignal, type WritableSignal,
+} from './signals.ts';
 import { instantiate, span, type TemplateResult } from './template.ts';
 
 // -- types ------------------------------------------------------------------
@@ -89,14 +92,19 @@ const isInstance = (x: unknown): x is ComponentType =>
  *   ${For(todos, t => t.id, t => TodoItem({ todo: t }))}
  * Instances are created once per key and reused across updates; removed keys
  * are disposed. No manual node caching in app code.
+ *
+ * `item` is the value the row was created with. `current` follows it: it updates
+ * when the same key arrives with a new object, so read it in holes to update a
+ * row in place.
  */
 export function For<T>(
   list: () => T[],
   keyOf: (item: T, index: number) => unknown,
-  render: (item: T, index: number) => Renderable,
+  render: (item: T, index: number, current: ReadonlySignal<T>) => Renderable,
 ): () => Node[] {
   const owner = getOwner();               // captured during setup
-  const cache = new Map<unknown, { nodes: Node[]; dispose: () => void }>();
+  type Entry = { nodes: Node[]; dispose: () => void };
+  const cache = new Map<unknown, Entry & { current: WritableSignal<T> }>();
 
   return () => {
     const items = list() ?? [];
@@ -109,18 +117,19 @@ export function For<T>(
       let entry = cache.get(key);
       if (!entry) {
         // create inside the component's owner so app dispose cascades
+        const current = signal(item);
         // a root per row, so effects made in render are disposed with the row
         const { value, dispose } = runWithOwner(owner, () => createRoot(() => {
-          const r = render(item, i);
+          const r = render(item, i, current.asReadonly());
           if (isInstance(r)) {
             coreOnCleanup(r.dispose);
             return r.nodes;
           }
           return r instanceof Node ? [r] : instantiate(r);
         }));
-        entry = { nodes: value, dispose };
+        entry = { nodes: value, dispose, current };
         cache.set(key, entry);
-      }
+      } else entry.current.set(item);
       out.push(...span(entry.nodes));
     });
 

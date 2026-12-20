@@ -28,7 +28,7 @@ Everything is imported from `finewire`.
 | `setDev(on)` | template validation (default on) |
 | `component(setup)` | `setup(props, { onMount, onUnmount })` |
 | `mount(instance, container)` | returns `{ dispose }` |
-| `For(list, keyOf, render)` | keyed list |
+| `For(list, keyOf, render)` | keyed list; `render(item, index, current)`, where `current()` is the latest item for the key |
 | `Show(cond, render)` | conditional block |
 | `createForm(fields)` | form state, see [Forms](Forms) |
 | `fieldArray(row, { value?, validators? })` | repeating group inside `createForm` |

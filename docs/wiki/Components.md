@@ -60,7 +60,37 @@ The content is built when the condition becomes true and disposed when it become
 
 ## Lists: For
 
-`For(list, keyOf, render)` renders each key **once**. To change a row after that, keep the changing parts in signals.
+`For(list, keyOf, render)` renders each key **once**. There are two ways to change a row after that.
+
+### Updating a row in place
+
+The third argument of `render` is a read-only signal with the latest item for that key. Use it when the list is replaced with new objects, for example after a fetch or an edit:
+
+```ts
+import { component, For, html, signal } from 'finewire';
+
+const Groups = component(() => {
+  const groups = signal([{ id: 1, name: 'Trip' }]);
+  const rename = () => groups.update((list) => list.map((g) => ({ ...g, name: g.name + '!' })));
+
+  return html`
+    <button onclick=${rename}>rename</button>
+    <ul>${For(groups, (g) => g.id, (_first, _index, group) => html`<li>${() => group().name}</li>`)}</ul>
+  `;
+});
+```
+
+The `<li>` stays the same element and only its text changes. Three rules:
+
+- Read it inside a function: `${() => group().name}`. `${group().name}` is read once.
+- The first argument (and `index`) keep the values the row was created with. In event handlers, use `group.peek()` for the latest item.
+- It follows new objects. Mutating the old object changes nothing.
+
+Keep the key as the item's identity (`g.id`). Don't put its content into the key: that rebuilds the whole row and loses focus and row state.
+
+### State that belongs to the row
+
+When a row owns a value that changes by itself, such as a checkbox, keep it in a signal on the item:
 
 ```ts
 import { component, For, html, signal, type WritableSignal } from 'finewire';

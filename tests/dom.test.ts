@@ -90,6 +90,20 @@ test('the removed @ syntax is reported', () => {
   expect(() => mount(component(() => html`<button @click=${() => {}}></button>`)(), setup())).toThrow('use onclick');
 });
 
+test('a row updates in place when its key gets a new object', () => {
+  const el = setup();
+  const items = signal([{ id: 1, name: 'a' }]);
+  mount(component(() => html`<ul>${For(items, (t) => t.id, (_first, _i, item) =>
+    html`<li>${() => item().name}</li>`)}</ul>`)(), el);
+  const li = el.querySelector('li');
+  items.set([{ id: 1, name: 'b' }]);
+  expect(el.textContent).toBe('b');
+  expect(el.querySelector('li')).toBe(li);
+  items.set([]);
+  items.set([{ id: 1, name: 'c' }]);
+  expect(el.textContent).toBe('c');
+});
+
 test('effects made in a For or Show render stop when the content is removed', () => {
   const el = setup();
   const n = signal(0);
