@@ -1,6 +1,6 @@
 {
   "name": "finewirejs",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Fine-grained signals woven into the DOM — the template runs once, updates patch single nodes.",
   "type": "module",
   "types": "./dist/index.d.ts",

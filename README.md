@@ -192,7 +192,7 @@ npm run build:demo  # type-check and build the demo into dist-demo/
 
 ## Status
 
-Finewire is in early development (v0.1.x), so the API may change. The reactive core, templates, components and router have tests. There is no server-side rendering or hydration.
+Finewire is at version 1.x. The reactive core, templates, components and router have tests. There is no server-side rendering or hydration.
 
 ## License
 

@@ -19,54 +19,122 @@ export interface FieldConfig<V> {
   validators: Validator<V>[];
 }
 
-export interface Form<T> {
-  /** One writable signal per field, ready for `formControl`. */
-  fields: { [K in keyof T]: WritableSignal<T[K]> };
-  values: ReadonlySignal<T>;
+declare const ROW: unique symbol;
+
+/** A repeating group of fields, made with `fieldArray`. */
+export interface ArrayConfig<R> {
+  row: Definition<R>;
+  // not `value`/`validators`: TypeScript would mistake this for a FieldConfig
+  start: Partial<Values<R>>[];
+  checks: Validator<Values<R>[]>[];
+  [ROW]?: R; // type only
+}
+
+type Definition<T> = { [K in keyof T]: T[K] | FieldConfig<T[K]> };
+
+/** The plain data of a form: each field array becomes an array of row values. */
+export type Values<T> = {
+  [K in keyof T]: [T[K]] extends [ArrayConfig<infer R>] ? Values<R>[] : T[K];
+};
+
+export interface FieldArray<R> {
+  rows: ReadonlySignal<FieldGroup<R>[]>;
+  /** Append a row; anything not given starts at its default. */
+  push(values?: Partial<Values<R>>): void;
+  remove(row: FieldGroup<R>): void;
+}
+
+/** Fields and their validation: a whole form, or one row of a field array. */
+export interface FieldGroup<T> {
+  /** A writable signal per field (ready for `formControl`), or a FieldArray. */
+  fields: {
+    [K in keyof T]: [T[K]] extends [ArrayConfig<infer R>] ? FieldArray<R> : WritableSignal<T[K]>;
+  };
+  values: ReadonlySignal<Values<T>>;
   /** Invalid fields and their messages ('' if none), shown yet or not. */
   errors: ReadonlySignal<Partial<Record<keyof T, string>>>;
   /** The message to show: empty until a submit has been attempted. */
   error(name: keyof T): string;
   /** Like `error`, but also true for a failed validator that has no message. */
   invalid(name: keyof T): boolean;
+  /** True when this group and every row inside it pass. */
   valid: ReadonlySignal<boolean>;
+}
+
+export interface Form<T> extends FieldGroup<T> {
   /** True while an async submit handler is running. */
   submitting: ReadonlySignal<boolean>;
   reset(): void;
   /** An onsubmit listener that calls `handler` only when the form is valid. */
-  submit(handler: (values: T) => unknown): (event?: Event) => Promise<void>;
+  submit(handler: (values: Values<T>) => unknown): (event?: Event) => Promise<void>;
 }
 
 const isConfig = (entry: unknown): entry is FieldConfig<unknown> =>
   !!entry && typeof entry === 'object' && 'value' in entry &&
   Array.isArray((entry as { validators?: unknown }).validators);
 
-export function createForm<T extends Record<string, unknown>>(
-  definition: { [K in keyof T]: T[K] | FieldConfig<T[K]> },
-): Form<T> {
-  const names = Object.keys(definition) as (keyof T)[];
-  const fields = {} as Form<T>['fields'];
-  const initial = {} as T;
-  const rules: { [K in keyof T]?: Validator<T[K]>[] } = {};
+const arrays = new WeakSet<object>();
+const isArray = (entry: unknown): entry is ArrayConfig<any> => arrays.has(entry as object);
+
+/**
+ * A repeating group: `lines: fieldArray({ item: '', qty: 1 })`. `value` holds the
+ * starting rows; `validators` check the list as a whole.
+ */
+export function fieldArray<R extends Record<string, unknown>>(
+  row: Definition<R>,
+  options: { value?: Partial<Values<R>>[]; validators?: Validator<Values<R>[]>[] } = {},
+): ArrayConfig<R> {
+  const config: ArrayConfig<R> = { row, start: options.value ?? [], checks: options.validators ?? [] };
+  arrays.add(config);
+  return config;
+}
+
+function createGroup(
+  definition: Record<string, unknown>,
+  submitted: ReadonlySignal<boolean>,
+  given: Record<string, unknown> = {},
+) {
+  const names = Object.keys(definition);
+  const fields: Record<string, any> = {};
+  const rules: Record<string, Validator<any>[]> = {};
+  const read: Record<string, () => unknown> = {};
+  const resets: Array<() => void> = [];
+  const lists: ReadonlySignal<ReturnType<typeof createGroup>[]>[] = [];
+
   for (const name of names) {
     const entry = definition[name];
-    if (isConfig(entry)) {
-      initial[name] = entry.value as T[typeof name];
-      rules[name] = entry.validators as Validator<T[typeof name]>[];
+    if (isArray(entry)) {
+      const make = (values?: Record<string, unknown>) => createGroup(entry.row, submitted, values);
+      const start = () => ((given[name] ?? entry.start) as Record<string, unknown>[]).map(make);
+      const rows = signal(start());
+      fields[name] = {
+        rows: rows.asReadonly(),
+        push: (values?: Record<string, unknown>) => rows.set([...rows.peek(), make(values)]),
+        remove: (row: unknown) => rows.set(rows.peek().filter((r) => r !== row)),
+      };
+      rules[name] = entry.checks;
+      read[name] = () => rows().map((r) => r.values());
+      resets.push(() => rows.set(start()));
+      lists.push(rows);
     } else {
-      initial[name] = entry as T[typeof name];
+      const config = isConfig(entry) ? entry : undefined;
+      const initial = name in given ? given[name] : config ? config.value : entry;
+      const field = signal(initial);
+      fields[name] = field;
+      if (config) rules[name] = config.validators;
+      read[name] = field;
+      resets.push(() => field.set(initial));
     }
-    fields[name] = signal(initial[name]);
   }
 
   const values = computed(() => {
-    const out = {} as T;
-    for (const name of names) out[name] = fields[name]();
+    const out: Record<string, unknown> = {};
+    for (const name of names) out[name] = read[name]();
     return out;
   });
   const errors = computed(() => {
     const all = values();
-    const out: Partial<Record<keyof T, string>> = {};
+    const out: Record<string, string> = {};
     for (const name of names) {
       for (const validate of rules[name] ?? []) {
         const result = validate({ value: all[name], values: all });
@@ -77,31 +145,43 @@ export function createForm<T extends Record<string, unknown>>(
     }
     return out;
   });
-  const valid = computed(() => Object.keys(errors()).length === 0);
-  const submitted = signal(false);
-  const submitting = signal(false);
+  const valid: ReadonlySignal<boolean> = computed(
+    () => Object.keys(errors()).length === 0 && lists.every((rows) => rows().every((r) => r.valid())),
+  );
 
   return {
     fields,
     values,
     errors,
     valid,
+    error: (name: string): string => (submitted() && errors()[name]) || '',
+    invalid: (name: string): boolean => submitted() && name in errors(),
+    restore: () => resets.forEach((restore) => restore()),
+  };
+}
+
+export function createForm<T extends Record<string, unknown>>(definition: Definition<T>): Form<T> {
+  const submitted = signal(false); // shared with every row, so one submit reveals all
+  const submitting = signal(false);
+  const group = createGroup(definition, submitted);
+  const { restore, ...members } = group;
+
+  return {
+    ...(members as unknown as FieldGroup<T>),
     submitting: submitting.asReadonly(),
-    error: (name) => (submitted() && errors()[name]) || '',
-    invalid: (name) => submitted() && name in errors(),
     reset() {
       batch(() => {
-        for (const name of names) fields[name].set(initial[name]);
+        restore();
         submitted.set(false);
       });
     },
     submit: (handler) => async (event) => {
       event?.preventDefault();
       submitted.set(true);
-      if (!valid.peek() || submitting.peek()) return;
+      if (!group.valid.peek() || submitting.peek()) return;
       submitting.set(true);
       try {
-        await handler(values.peek());
+        await handler(group.values.peek() as Values<T>);
       } finally {
         submitting.set(false);
       }

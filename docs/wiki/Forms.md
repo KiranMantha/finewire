@@ -263,7 +263,7 @@ const Signup = component(() => {
 | `submitting()` | true while `fn` is running |
 | `reset()` | restore initial values and hide errors |
 
-The field names are fixed by what you pass in. If you name the field types separately, use `type`, not `interface`:
+The field names are fixed by what you pass in. For repeating groups, see [fieldArray](#repeating-rows-fieldarray). If you name the field types separately, use `type`, not `interface`:
 
 ```ts
 import { createForm } from 'finewirejs';
@@ -520,39 +520,68 @@ const Contact = component(() => {
 });
 ```
 
-### Repeating rows
+### Repeating rows: fieldArray
 
-`createForm` has a fixed set of fields. For a list of rows, use signals and `For`:
+Use `fieldArray` for a group of fields the user can add and remove. Each row has its own fields and validators.
 
 ```ts
-import { component, computed, For, html, signal, type WritableSignal } from 'finewirejs';
-
-type Line = { id: number; item: WritableSignal<string>; qty: WritableSignal<number> };
+import { component, createForm, fieldArray, For, html } from 'finewirejs';
 
 const Order = component(() => {
-  let nextId = 0;
-  const newLine = (): Line => ({ id: nextId++, item: signal(''), qty: signal(1) });
-  const lines = signal<Line[]>([newLine()]);
-  const valid = computed(() => lines().every((l) => l.item().trim() && l.qty() > 0));
-
-  const submit = (e: Event) => {
-    e.preventDefault();
-    if (valid()) console.log(lines().map((l) => ({ item: l.item(), qty: l.qty() })));
-  };
+  const form = createForm({
+    customer: '',
+    lines: fieldArray(
+      {
+        item: { value: '', validators: [(c) => !!c.value.trim() || 'Item is required'] },
+        qty: { value: 1, validators: [(c) => c.value > 0 || 'At least 1'] },
+      },
+      {
+        value: [{}], // start with one row of defaults
+        validators: [(c) => c.value.length > 0 || 'Add at least one line'],
+      },
+    ),
+  });
+  const { lines } = form.fields;
 
   return html`
-    <form onsubmit=${submit}>
-      ${For(lines, (l) => l.id, (l) => html`<div>
-        <input model=${l.item} aria-label="Item" />
-        <input type="number" model=${l.qty} aria-label="Quantity" />
-        <button type="button" onclick=${() => lines.update((all) => all.filter((x) => x.id !== l.id))}>Remove</button>
-      </div>`)}
-      <button type="button" onclick=${() => lines.update((all) => [...all, newLine()])}>Add line</button>
-      <button disabled=${() => !valid()}>Order</button>
+    <form onsubmit=${form.submit((values) => console.log(values))} novalidate>
+      <input formControl=${form.fields.customer} aria-label="Customer" />
+
+      ${For(
+        lines.rows,
+        (row) => row,
+        (row) => html`<div>
+          <input formControl=${row.fields.item} aria-label="Item" />
+          <small>${() => row.error('item')}</small>
+          <input type="number" formControl=${row.fields.qty} aria-label="Quantity" />
+          <small>${() => row.error('qty')}</small>
+          <button type="button" onclick=${() => lines.remove(row)}>Remove</button>
+        </div>`,
+      )}
+
+      <p role="alert">${() => form.error('lines')}</p>
+      <button type="button" onclick=${() => lines.push()}>Add line</button>
+      <button>Order</button>
     </form>
   `;
 });
 ```
+
+`values().lines` is a plain array: `[{ item: 'tea', qty: 2 }]`.
+
+| | |
+|---|---|
+| `fieldArray(row, { value?, validators? })` | `row` is written like `createForm`'s fields; `value` lists the starting rows; `validators` check the whole list |
+| `form.fields.x.rows()` | the rows, each with `fields`, `values()`, `errors()`, `error()`, `invalid()`, `valid()` |
+| `form.fields.x.push(values?)` | add a row; anything you leave out starts at its default |
+| `form.fields.x.remove(row)` | remove a row |
+
+- Use the row itself as the `For` key.
+- In a row's validator, `control.values` holds that row's values.
+- `form.valid()` is false if any row is invalid, and one submit reveals errors in every row.
+- `form.errors()` lists the array's own error, not the errors inside rows.
+- `form.reset()` restores the starting rows.
+- A row can contain another `fieldArray`.
 
 ### Multi-step forms
 
@@ -628,7 +657,7 @@ In DOM tests, set the value and dispatch the event the binding listens for: `inp
 ## Limits
 
 - `<button type="reset">` changes the controls without updating signals. Use `form.reset`.
-- No nested field objects or field arrays in `createForm`.
+- No nested field objects. Repeating groups use `fieldArray`; there's no array of single values without a field name.
 - No async validators.
 - No built-in "touched" or "dirty" state (see the recipes above).
 - `model` and `formControl` are for `<input>`, `<select>` and `<textarea>`. They don't work with `contenteditable` or custom elements.
