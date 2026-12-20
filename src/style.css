@@ -205,3 +205,13 @@ footer {
 .proof b {
   color: var(--ok);
 }
+
+.error {
+  color: #c0392b;
+  font-size: 13px;
+  margin: 4px 0 0;
+}
+
+.error:empty {
+  display: none;
+}

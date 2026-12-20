@@ -1,6 +1,7 @@
 import {
   computed,
   component,
+  createForm,
   For,
   html,
   Show,
@@ -16,14 +17,11 @@ var makeTask = (title: string, tag: string) => ({
   tag,
   done: signal(false),
 });
+type Task = ReturnType<typeof makeTask>;
 
-var TaskRow = component(({ task, onRemove }: { task: unknown; onRemove: (id: number) => void }) => {
+var TaskRow = component(({ task, onRemove }: { task: Task; onRemove: (id: number) => void }) => {
   return html`<li class=${() => (task.done() ? 'row done' : 'row')}>
-    <input
-      type="checkbox"
-      checked=${() => task.done()}
-      onchange=${() => task.done.set(!task.done())}
-    />
+    <input type="checkbox" :model=${task.done} />
     <span class="title">${task.title}</span>
     <span class="tag">${task.tag}</span>
     <button class="x" onclick=${() => onRemove(task.id)}>✕</button>
@@ -44,40 +42,27 @@ var FilterBar = component(({ filter, counts }: { filter: WritableSignal<string>;
 });
 
 var AddForm = component(({ onAdd }: { onAdd: (title: string, tag: string) => void }) => {
-  const title = signal('');
-  const tag = signal('general');
-  const valid = computed(() => title().trim().length > 0);
-  const submit = () => {
-    if (!valid()) return;
-    onAdd(title().trim(), tag());
-    title.set('');
+  const form = createForm(
+    { title: '', tag: 'general' },
+    { title: (v) => !v.trim() && 'Enter a task first' },
+  );
+  const add = ({ title, tag }: { title: string; tag: string }) => {
+    onAdd(title.trim(), tag);
+    form.reset(); // also hides the errors again
+    form.fields.tag.set(tag); // keep the chosen tag for the next task
   };
-  return html`<div class="add">
-    <input
-      class="grow"
-      placeholder="add a task…"
-      value=${() => title()}
-      oninput=${(e: Event) => title.set(e.target.value)}
-      onkeydown=${(e: KeyboardEvent) => {
-      if (e.key === 'Enter') submit();
-    }}
-    />
-    <select
-      value=${() => tag()}
-      onchange=${(e: Event) => tag.set(e.target.value)}
-    >
-      <option value="general">general</option>
-      <option value="work">work</option>
-      <option value="home">home</option>
-    </select>
-    <button
-      class="primary"
-      disabled=${() => !valid()}
-      onclick=${submit}
-    >
-      Add
-    </button>
-  </div>`;
+  return html`<form onsubmit=${form.submit(add)}>
+    <div class="add">
+      <input class="grow" placeholder="add a task…" aria-label="Task" :model=${form.fields.title} />
+      <select aria-label="Tag" :model=${form.fields.tag}>
+        <option value="general">general</option>
+        <option value="work">work</option>
+        <option value="home">home</option>
+      </select>
+      <button class="primary">Add</button>
+    </div>
+    <p class="error" role="alert">${() => form.error('title')}</p>
+  </form>`;
 });
 
 var appSetupRuns = 0;
