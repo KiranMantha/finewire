@@ -20,3 +20,15 @@ test('a #fragment does not affect matching', () => {
 test('a malformed escape in the URL does not throw', () => {
   expect(start(user(), '/u/%E0').el.textContent).toBe('%E0');
 });
+
+test('a rejected async guard leaves the loading view and reports the error', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const { el } = start(user({
+    guard: { mode: 'async', run: () => Promise.reject(new Error('down')) },
+    loading: () => html`<i>loading</i>`,
+  }), '/u/1');
+  await tick();
+  expect(el.textContent).toBe('');
+  expect(log).toHaveBeenCalled();
+  log.mockRestore();
+});

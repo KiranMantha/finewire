@@ -320,11 +320,21 @@ import {
               // Out-of-band: show loading.ts, await, and apply the verdict only
               // if this evaluation is still current (drop stale resolutions).
               showPending();
-              guard.run(to).then((resolved) => {
-                if (token !== guardSeq) return;              // superseded → drop
-                if (resolved === true) renderDef();
-                else applyRedirect(resolved);
-              });
+              guard.run(to).then(
+                (resolved) => {
+                  if (token !== guardSeq) return;            // superseded → drop
+                  if (resolved === true) renderDef();
+                  else applyRedirect(resolved);
+                },
+                (error) => {
+                  if (token !== guardSeq) return;
+                  // fail closed: drop the loading view, never show the page
+                  current?.dispose();
+                  current = null;
+                  container.textContent = '';
+                  console.error('[finewire] route guard failed', error);
+                },
+              );
               return; // the .then finishes the job
             }
 
