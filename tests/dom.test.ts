@@ -66,12 +66,12 @@ test('a focused input keeps focus when the list changes', () => {
   expect([...el.querySelectorAll('input')].map((i) => i.id)).toEqual(['i3', 'i2', 'i1']);
 });
 
-test('property and event names keep their case', () => {
+test('property names keep their case; events use on* attributes', () => {
   const el = setup();
   let heard = 0;
-  mount(component(() => html`<p .innerHTML=${'<i>x</i>'} @myEvent=${() => heard++}></p>`)(), el);
+  mount(component(() => html`<p .innerHTML=${'<i>x</i>'} onmyevent=${() => heard++}></p>`)(), el);
   const p = el.querySelector('p')!;
-  p.dispatchEvent(new Event('myEvent'));
+  p.dispatchEvent(new Event('myevent'));
   expect(p.innerHTML).toBe('<i>x</i>');
   expect(heard).toBe(1);
 });
@@ -84,4 +84,8 @@ test('onMount does not run for a component disposed before it mounted', async ()
   })().dispose();
   await Promise.resolve();
   expect(ran).toBe(false);
+});
+
+test('the removed @ syntax is reported', () => {
+  expect(() => mount(component(() => html`<button @click=${() => {}}></button>`)(), setup())).toThrow('use onclick');
 });
