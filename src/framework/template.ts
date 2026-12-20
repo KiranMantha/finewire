@@ -186,7 +186,10 @@ const ALWAYS_PROP = new Set(['value', 'checked', 'selected', 'indeterminate', 'm
 
 /** Set a value the way plain HTML/DOM would expect, with no special syntax. */
 function setNatural(el: Element, name: string, v: unknown): void {
-  if (ALWAYS_PROP.has(name)) { (el as any)[name] = v; return; }
+  if (ALWAYS_PROP.has(name)) {
+    (el as any)[name] = name === 'value' ? (v ?? '') : v; // not the text "undefined"
+    return;
+  }
   if (!ALWAYS_ATTR.has(name) && !name.includes('-') && name in el) { (el as any)[name] = v; return; }
   if (v == null || v === false) el.removeAttribute(name);
   else el.setAttribute(name, v === true ? '' : String(v));
