@@ -182,6 +182,13 @@ class ComputedNode<T> extends ReactiveNode {
     this.state = State.Dirty;
   }
 
+  /** The owning scope is gone: stop being held by our producers. */
+  release(): void {
+    if (this.consumers.size > 0) return; // still read from outside the scope
+    this.unlink();
+    this.state = State.Dirty; // a later read recomputes and re-subscribes
+  }
+
   protected recompute(): void {
     let next: T | typeof ERRORED;
     try {
@@ -220,6 +227,7 @@ export function computed<T>(
   const node = new ComputedNode(fn, opts.equal ?? defaultEqual);
   const out = (() => node.get()) as ReadonlySignal<T>;
   (out as any).__isSignal = true;
+  onCleanup(() => node.release());
   out.peek = () => untracked(() => node.get());
   return out;
 }

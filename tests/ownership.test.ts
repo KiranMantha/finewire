@@ -65,3 +65,19 @@ test('a disposed scope is released by its parent', () => {
     expect(parent.children.size).toBe(0);
   });
 });
+
+test('a disposed computed stops recomputing with its sources', () => {
+  const n = signal(1);
+  let runs = 0;
+  let double!: () => number;
+  const { dispose } = createRoot(() => {
+    double = computed(() => { runs++; return n() * 2; });
+    effect(() => { double(); });
+  });
+  dispose();
+  const source = n as unknown as { (): number };
+  n.set(2);
+  expect(runs).toBe(1);
+  expect(double()).toBe(4);
+  expect(source()).toBe(2);
+});
