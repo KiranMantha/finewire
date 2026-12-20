@@ -10,7 +10,7 @@
  *   - mismatched close tags                 <section>…</div>
  *   - stray close tags                      </div> with nothing open
  *   - unterminated tag / attribute          <div class=${x}   (missing >)
- *   - ${} interpolated into <table>/<select> text (foster-parenting risk)
+ *   - ${} interpolated into <select> text
  *
  * Void elements and explicit self-closing (<x />) are fine. The validator is
  * intentionally strict about explicit closing of normal elements: a framework
@@ -36,7 +36,7 @@ const VOID = new Set([
 // A ${} directly inside these (not inside a proper child) is ambiguous: if it
 // yields text it gets foster-parented out. Holes inside <tbody>/<tr>/<option>
 // are NOT flagged — a hole producing <tr>/<td> there is the correct pattern.
-const FOSTER = new Set(['table', 'select']);
+const FOSTER = new Set(['select']);
 
 export interface TemplateError {
   message: string;
