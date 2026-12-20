@@ -90,7 +90,9 @@ routes/
 
 ```ts
 // routes/users/[id].ts
-export default (ctx) => html`<h1>User ${() => ctx.params().id}</h1>`;
+import { html, type RouteContext } from 'finewirejs';
+
+export default (ctx: RouteContext) => html`<h1>User ${() => ctx.params().id}</h1>`;
 ```
 
 ```ts
@@ -116,8 +118,10 @@ routes/
 ```
 
 ```ts
-// routes/(auth)/guard.ts
-export default (to) => {
+// routes/(auth)/guard.ts (isLoggedIn and hasRole are yours)
+import type { GuardLocation } from 'finewirejs';
+
+export default (to: GuardLocation) => {
   if (!isLoggedIn()) return { redirect: `/login?next=${to.path}` };
   if (to.meta.roles && !to.meta.roles.some(hasRole)) return { redirect: '/403' };
   return true;
@@ -133,6 +137,22 @@ npm install finewirejs
 ```
 
 Finewire ships as ES modules with TypeScript declarations.
+
+## Documentation
+
+Full documentation is in the [Wiki](https://github.com/KiranMantha/finewire/wiki):
+
+| | |
+|---|---|
+| [Getting Started](https://github.com/KiranMantha/finewire/wiki/Getting-Started) | install, project layout, first app |
+| [Signals](https://github.com/KiranMantha/finewire/wiki/Signals) | `signal`, `computed`, `effect`, batching, cleanup |
+| [Templates and Reactivity](https://github.com/KiranMantha/finewire/wiki/Templates-and-Reactivity) | holes, attributes, events |
+| [Components](https://github.com/KiranMantha/finewire/wiki/Components) | props, lifecycle, lists, conditionals |
+| [Routing](https://github.com/KiranMantha/finewire/wiki/Routing) | file conventions, params, navigation |
+| [Guards and Auth](https://github.com/KiranMantha/finewire/wiki/Guards-and-Auth) | protected routes, sync and async guards, roles |
+| [Mental Model vs React](https://github.com/KiranMantha/finewire/wiki/Mental-Model-vs-React) | what replaces hooks |
+| [API Reference](https://github.com/KiranMantha/finewire/wiki/API-Reference) | every export |
+| [Gotchas and FAQ](https://github.com/KiranMantha/finewire/wiki/Gotchas-and-FAQ) | common mistakes and known limits |
 
 ## How it compares
 
